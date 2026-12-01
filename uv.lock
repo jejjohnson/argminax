@@ -118,7 +118,7 @@ docs = [
 lint = [{ name = "ruff", specifier = ">=0.15.22" }]
 test = [
     { name = "flatbuffers", specifier = ">=24.3.25" },
-    { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=09ee4d55497243b19e9dd6c85a111c036fafcf81" },
+    { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.2.1" },
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "optax", specifier = ">=0.2.4" },
     { name = "scipy", specifier = ">=1.14" },
@@ -652,8 +652,8 @@ wheels = [
 
 [[package]]
 name = "functax"
-version = "0.0.6"
-source = { git = "https://github.com/jejjohnson/functax.git?rev=v0.0.6#7fdcd2729fe8d6a62de0ab2330ae6ae2da133ea2" }
+version = "0.0.15"
+source = { git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15#b1086f4ad4596669b9be4bb4335976c43511bfa7" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -669,8 +669,8 @@ jax = [
 
 [[package]]
 name = "gauss-flows-maps"
-version = "0.2.0"
-source = { git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=09ee4d55497243b19e9dd6c85a111c036fafcf81#09ee4d55497243b19e9dd6c85a111c036fafcf81" }
+version = "0.2.1"
+source = { git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.2.1#d6d97e68f75caa150e6b3022c6ba7835a1c02fbc" }
 dependencies = [
     { name = "einops" },
     { name = "einx" },

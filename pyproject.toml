@@ -66,7 +66,7 @@ test = [
     # the reparametrisation maps that argminax.solve.push_forward and sample
     # take in tests/solve/test_reparam.py; argminax itself never imports it
     # (gauss-flows-maps sits beside argminax in Core tier 1)
-    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@09ee4d55497243b19e9dd6c85a111c036fafcf81#subdirectory=packages/gauss-flows-maps",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-maps-v0.2.1#subdirectory=packages/gauss-flows-maps",
 ]
 lint = [
     "ruff>=0.15.22",
