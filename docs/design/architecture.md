@@ -130,7 +130,7 @@ src/argminax/
         ├── _gauss_newton.py   # GaussNewtonCG
         ├── _dual.py           # dual_solve, incremental_dual_solve
         ├── _laplace_mode.py   # laplace_mode and its covariance and site forms
-        └── _reparam.py        # Reparametrised
+        └── _reparam.py        # Reparametrisation, push_forward, sample
 ```
 
 ## Dependencies

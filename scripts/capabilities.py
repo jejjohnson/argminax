@@ -91,7 +91,13 @@ UPSTREAM_BLURB: dict[str, str] = {
 
 # Names two homes may bind to different objects, and why, e.g.
 # {"Mean": "stats.Mean is the statistic, aggregation.Mean the reducer"}.
-ALLOWED_SHARED_NAMES: dict[str, str] = {}
+ALLOWED_SHARED_NAMES: dict[str, str] = {
+    "push_forward": (
+        "both push a Laplace posterior into x, curvature.push_forward through "
+        "a linear prior square root and solve.push_forward through a map "
+        "x = g(u) (#111 names the second)"
+    ),
+}
 
 _AUTOREF = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")
 # A full stop that ends a sentence (not "e.g." / "i.e." / "etc.").

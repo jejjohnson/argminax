@@ -56,11 +56,14 @@ jobs:
           .venv-bare/bin/python - <<'PY'
           import importlib.util
 
-          test_only = ("hypothesis",)
+          # gauss_flows_maps builds the maps in tests/solve/test_reparam.py
+          # only; argminax.solve takes them through a Protocol (#111)
+          test_only = ("hypothesis", "gauss_flows_maps")
           present = [name for name in test_only if importlib.util.find_spec(name)]
           assert not present, f"the bare install pulled in {present}"
 
           import argminax
+          import argminax.solve
 
           print("argminax", argminax.__version__, "imports without the test group")
 

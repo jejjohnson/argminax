@@ -12,7 +12,7 @@ from argminax._src.solve._laplace_mode import (
     laplace_mode_covariance,
     laplace_mode_sites,
 )
-from argminax._src.solve._reparam import Reparametrised
+from argminax._src.solve._reparam import Reparametrisation, push_forward, sample
 from argminax._src.solve._sites import SiteFixedPoint, site_fixed_point
 from argminax._src.solve._tolerant import TolerantLinearSolver
 
@@ -22,7 +22,7 @@ __all__ = [
     "DualSolution",
     "GaussNewtonCG",
     "LaplaceModeResult",
-    "Reparametrised",
+    "Reparametrisation",
     "SiteFixedPoint",
     "SiteLaplaceResult",
     "TolerantLinearSolver",
@@ -31,5 +31,7 @@ __all__ = [
     "laplace_mode",
     "laplace_mode_covariance",
     "laplace_mode_sites",
+    "push_forward",
+    "sample",
     "site_fixed_point",
 ]

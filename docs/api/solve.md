@@ -18,6 +18,17 @@ An iterative step is inexact, and the loop's test $\Vert \Delta \vect{f} \Vert_\
 
 `site_fixed_point` is the loop over Gaussian sites that is not a Newton method: expectation propagation and posterior linearisation iterate a damped site update s ← T(s) to a fixed point, and their gradient comes from the implicit function theorem at that point (by default `safe_implicit_adjoint(lx.GMRES(rtol=1e-10, atol=1e-10, restart=20, max_steps=50))`, from products alone). The split is that the loop and its gradient are argminax's, and one update is the caller's, built from gaussx's site primitives (`gaussx.cavity_distribution`, `gaussx.ep_tilted_moments`, `gaussx.newton_update`, `gaussx.damped_natural_update`). Damping, precision floors, step caps and the first-iteration special case of cavity methods stay in the update, since they differ between strategies.
 
+A bounded state is solved in an unconstrained control $\vect{u}$ and reported in $\vect{x} = g(\vect{u})$. `push_forward` linearises a `Laplace` posterior in $\vect{u}$ into $\mathcal{N}(g(\hat{\vect{u}}), \mat{J} \gmat{\Sigma}_u \mat{J}^\top)$ with $\mat{J} = \partial g / \partial \vect{u}$ at $\hat{\vect{u}}$, and `sample` maps draws of the posterior through $g$, which stays exact for the Gaussian in $\vect{u}$ and never leaves the constrained set, so prefer it near a bound. Both take any object with `forward` and `inverse` (the `Reparametrisation` protocol). When the map also has an elementwise `derivative`, $\mat{J}$ is its diagonal; otherwise it comes from `jax.jacfwd(reparam.forward)`. The maps themselves (exp, softplus and sigmoid with bounds, Cholesky factors, simplex weights) live in `gauss_flows_maps.reparam`, which argminax does not import: build the map there and pass it in.
+
+```python
+from argminax.solve import push_forward, sample
+from gauss_flows_maps.reparam import Reparametrised
+
+positive = Reparametrised("softplus")
+posterior_x = push_forward(positive, posterior_u)
+draws = sample(positive, posterior_u, 1000, key=key)
+```
+
 ::: argminax.solve
     options:
       show_root_heading: true
