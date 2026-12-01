@@ -16,7 +16,7 @@ Read "Boundaries", "What it is built on" and "The contracts" in `AGENTS.md` firs
 
 | It is… | Private home | Public module |
 |---|---|---|
-| A minimiser, a least-squares solver, a dual solve, a mode finder, a reparametrisation | `src/argminax/_src/solve/` | `argminax.solve` |
+| A minimiser, a least-squares solver, a dual solve, a mode finder, an operation on a posterior through a map x = g(u) | `src/argminax/_src/solve/` | `argminax.solve` |
 | An adjoint of a minimiser stopped early (`KStep`, `OneStep`), an adjoint-spec mapping | `src/argminax/_src/adjoint/` | `argminax.adjoint` |
 
 One concept per file. The first feature in a module creates the public module (`src/argminax/<module>.py`, which only re-exports), its `_src/<module>/__init__.py`, its `SUBMODULES` entry in `tests/test_public_api.py` and its docs page.

@@ -9,7 +9,9 @@ Every solver here is an optimistix solver, so ``optx.minimise`` and
 | `GaussNewtonCG` | Gauss–Newton and Levenberg–Marquardt with a matrix-free inner CG |
 | `dual_solve` | the observation-space (PSAS) increment, CG on (H Σ_x Hᵀ + Σ_ε) w = r |
 | `incremental_dual_solve` | its outer loop for a nonlinear forward model |
-| `Reparametrised` | bounded states x = g(u), solved in an unconstrained control u |
+| `Reparametrisation` | the protocol of a map x = g(u) (``forward``, ``inverse``) |
+| `push_forward` | a posterior in u linearised into one in x = g(u) |
+| `sample` | draws from a posterior in u mapped to x = g(u) |
 | `laplace_mode` | the damped Newton loop to the mode of a GMRF model (precision form) |
 | `laplace_mode_covariance` | the same for a GP with prior covariance K_XX |
 | `laplace_mode_sites` | the same given a posterior-mean map of sites (Markov GPs) |
@@ -34,7 +36,7 @@ from argminax._src.solve import (
     DualSolution,
     GaussNewtonCG,
     LaplaceModeResult,
-    Reparametrised,
+    Reparametrisation,
     SiteFixedPoint,
     SiteLaplaceResult,
     TolerantLinearSolver,
@@ -43,6 +45,8 @@ from argminax._src.solve import (
     laplace_mode,
     laplace_mode_covariance,
     laplace_mode_sites,
+    push_forward,
+    sample,
     site_fixed_point,
 )
 
@@ -52,7 +56,7 @@ __all__ = [
     "DualSolution",
     "GaussNewtonCG",
     "LaplaceModeResult",
-    "Reparametrised",
+    "Reparametrisation",
     "SiteFixedPoint",
     "SiteLaplaceResult",
     "TolerantLinearSolver",
@@ -61,5 +65,7 @@ __all__ = [
     "laplace_mode",
     "laplace_mode_covariance",
     "laplace_mode_sites",
+    "push_forward",
+    "sample",
     "site_fixed_point",
 ]
