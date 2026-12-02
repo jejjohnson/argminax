@@ -257,6 +257,22 @@ def test_jit_of_the_whole_call_agrees_with_eager():
         assert jnp.allclose(actual, expected, rtol=1e-12, atol=1e-14)
 
 
+def test_jit_with_a_cost_that_closes_over_traced_data():
+    """The Hessian check lowers a cost whose design matrix is an outer tracer."""
+
+    def call(design, log_penalty):
+        def ridge(z, log_penalty):
+            misfit = design @ z - TARGET
+            return 0.5 * misfit @ misfit + 0.5 * jnp.exp(log_penalty) * z @ z
+
+        return hypergradient(_held_out, ridge, TIGHT, jnp.zeros(3), log_penalty)
+
+    jitted = jax.jit(call)(DESIGN, LOG_PENALTY)
+    _, expected = _closed_form(LOG_PENALTY)
+    assert jitted.result == optx.RESULTS.successful
+    assert jnp.allclose(jitted.gradient, expected, rtol=1e-8)
+
+
 def test_pytree_unknowns_and_hyperparameters():
     # z = {"head": z₁, "tail": z₂,₃}, ν = {"log_penalty": ν, "shift": s}, with
     # 𝒥(z; ν) = ridge(z) + s z₁: the gradient in s is −(H⁻¹)₁ᵀ Cᵀ(Cẑ − d)
