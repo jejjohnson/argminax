@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.0](https://github.com/jejjohnson/argminax/compare/v0.0.11...v0.1.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **solve:** argminax.solve.Reparametrised is removed. Reparametrised(...) -> gauss_flows_maps.reparam.Reparametrised(...); reparam.push_forward(posterior) -> argminax.solve.push_forward(reparam, posterior); reparam.sample(posterior, n, key=key) -> argminax.solve.sample(reparam, posterior, n, key=key).
+
+### Features
+
+* **adjoint:** hypergradient, the gradient of an outer loss through a minimiser ([#115](https://github.com/jejjohnson/argminax/issues/115)) ([e8883cb](https://github.com/jejjohnson/argminax/commit/e8883cb115a5fa952237e0d198c7a2bcbe6f4af2))
+
+
+### Code Refactoring
+
+* **solve:** push_forward and sample take any map through a Reparametrisation protocol ([#112](https://github.com/jejjohnson/argminax/issues/112)) ([54194a7](https://github.com/jejjohnson/argminax/commit/54194a739bf0e78186038ec016932467d6cd7246))
+
 ## [0.0.11](https://github.com/jejjohnson/argminax/compare/v0.0.10...v0.0.11) (2026-11-28)
 
 
