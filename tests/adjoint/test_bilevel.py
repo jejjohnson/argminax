@@ -4,8 +4,9 @@ Gates (#102): on ridge regression, where ẑ(ν) is closed form, the hypergradie
 of a held-out loss with respect to the log penalty matches the closed form to
 1e-8 and a central difference of the whole bilevel map to 1e-5; `KStep` on
 gradient descent matches within its truncation bound; an inner cost without a
-Hessian-vector product raises `ValidationError` before the solve; the whole call
-jits, and z0 and ν may be pytrees.
+Hessian-vector product raises `ValidationError` before the solve; the solution
+carries the inner solve's `optx.RESULTS`, and an implicit adjoint refuses
+``throw=False``; the whole call jits, and z0 and ν may be pytrees.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import pytest
 from _harness import assert_grad_matches_fd
 
 from argminax import ValidationError
-from argminax.adjoint import KStep, hypergradient
+from argminax.adjoint import BilevelSolution, KStep, hypergradient
 
 
 # 𝒥(z; ν) = ½‖Az − b‖² + ½ e^ν ‖z‖²,  L(z) = ½‖Cz − d‖²
@@ -65,9 +66,9 @@ def _converged(log_penalty, solver=TIGHT, max_steps=256):
 
 def test_matches_the_ridge_closed_form():
     assert _converged(LOG_PENALTY)
-    value, gradient, z_hat = hypergradient(
-        _held_out, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY
-    )
+    solution = hypergradient(_held_out, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY)
+    assert solution.result == optx.RESULTS.successful
+    value, gradient, z_hat = solution.value, solution.gradient, solution.z_hat
     expected_z, expected_gradient = _closed_form(LOG_PENALTY)
     assert jnp.allclose(z_hat, expected_z, rtol=1e-10, atol=1e-12)
     assert jnp.allclose(value, _held_out(expected_z, LOG_PENALTY), rtol=1e-10)
@@ -76,9 +77,11 @@ def test_matches_the_ridge_closed_form():
 
 def test_matches_a_central_difference_of_the_bilevel_map():
     def bilevel(log_penalty):
-        return hypergradient(_held_out, _ridge, TIGHT, jnp.zeros(3), log_penalty)[0]
+        return hypergradient(_held_out, _ridge, TIGHT, jnp.zeros(3), log_penalty).value
 
-    gradient = hypergradient(_held_out, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY)[1]
+    gradient = hypergradient(
+        _held_out, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY
+    ).gradient
     eps = 1e-5
     # central difference, truncation O(ε²) plus rounding O(ε_mach / ε)
     finite = (bilevel(LOG_PENALTY + eps) - bilevel(LOG_PENALTY - eps)) / (2 * eps)
@@ -91,7 +94,7 @@ def test_outer_loss_that_depends_on_nu_adds_its_partial():
     def outer(z, log_penalty):
         return _held_out(z, log_penalty) + log_penalty**2
 
-    gradient = hypergradient(outer, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY)[1]
+    gradient = hypergradient(outer, _ridge, TIGHT, jnp.zeros(3), LOG_PENALTY).gradient
     expected = _closed_form(LOG_PENALTY)[1] + 2 * LOG_PENALTY
     assert jnp.abs(gradient - expected) < 1e-8
 
@@ -108,7 +111,7 @@ def test_kstep_on_gradient_descent_is_within_its_truncation_bound():
     k = 8
     solver = optx.GradientDescent(learning_rate=step, rtol=1e-13, atol=1e-13)
     assert _converged(LOG_PENALTY, solver, max_steps=2000)
-    _, gradient, _ = hypergradient(
+    solution = hypergradient(
         _held_out,
         _ridge,
         solver,
@@ -118,6 +121,8 @@ def test_kstep_on_gradient_descent_is_within_its_truncation_bound():
         max_steps=2000,
         throw=False,
     )
+    assert solution.result == optx.RESULTS.successful
+    gradient = solution.gradient
     z_hat, expected = _closed_form(LOG_PENALTY)
     outer_gradient = HELD_OUT_DESIGN.T @ (HELD_OUT_DESIGN @ z_hat - HELD_OUT_TARGET)
     sensitivity = -penalty * jnp.linalg.solve(hessian, z_hat)
@@ -126,6 +131,44 @@ def test_kstep_on_gradient_descent_is_within_its_truncation_bound():
     assert jnp.abs(gradient - expected) <= bound + 1e-10
     # the bound is not vacuous: KStep is close, and not exact
     assert bound < 1e-2 * jnp.abs(expected)
+
+
+# --- convergence status ---
+
+
+def test_kstep_reports_a_solve_stopped_early():
+    # two BFGS steps at tolerance 1e-12 cannot converge: the status says so
+    solution = hypergradient(
+        _held_out,
+        _ridge,
+        TIGHT,
+        jnp.zeros(3),
+        LOG_PENALTY,
+        adjoint=KStep(k=2),
+        max_steps=2,
+        throw=False,
+    )
+    assert solution.result != optx.RESULTS.successful
+    assert jnp.isfinite(solution.gradient)
+
+
+@pytest.mark.parametrize(
+    "adjoint", [None, optx.ImplicitAdjoint()], ids=["default", "implicit"]
+)
+def test_implicit_adjoint_refuses_throw_false(adjoint):
+    # stopped after two steps, the implicit gradient is exactly zero against a
+    # converged −0.15: it assumes a stationary point, so the call is refused
+    with pytest.raises(ValidationError, match="'throw=False'"):
+        hypergradient(
+            _held_out,
+            _ridge,
+            TIGHT,
+            jnp.zeros(3),
+            LOG_PENALTY,
+            adjoint=adjoint,
+            max_steps=2,
+            throw=False,
+        )
 
 
 # --- validation ---
@@ -179,7 +222,7 @@ def test_reverse_only_inner_cost_raises_under_jit():
 
 def test_reverse_only_inner_cost_is_accepted_by_kstep():
     # KStep unrolls the last updates and needs no Hessian
-    _, gradient, _ = hypergradient(
+    solution = hypergradient(
         _held_out,
         _reverse_only_ridge,
         TIGHT,
@@ -187,7 +230,7 @@ def test_reverse_only_inner_cost_is_accepted_by_kstep():
         LOG_PENALTY,
         adjoint=KStep(k=2),
     )
-    assert jnp.isfinite(gradient)
+    assert jnp.isfinite(solution.gradient)
 
 
 @pytest.mark.parametrize("max_steps", [0, -1, 2.5, True])
@@ -207,7 +250,10 @@ def test_jit_of_the_whole_call_agrees_with_eager():
 
     eager = call(LOG_PENALTY)
     jitted = jax.jit(call)(LOG_PENALTY)
-    for actual, expected in zip(jitted, eager, strict=True):
+    assert isinstance(jitted, BilevelSolution)
+    assert jitted.result == eager.result
+    for field in ("value", "gradient", "z_hat"):
+        actual, expected = getattr(jitted, field), getattr(eager, field)
         assert jnp.allclose(actual, expected, rtol=1e-12, atol=1e-14)
 
 
@@ -224,9 +270,8 @@ def test_pytree_unknowns_and_hyperparameters():
 
     z0 = {"head": jnp.zeros(1), "tail": jnp.zeros(2)}
     nu = {"log_penalty": LOG_PENALTY, "shift": jnp.array(0.0)}
-    value, gradient, z_hat = jax.jit(
-        lambda nu: hypergradient(outer, inner, TIGHT, z0, nu)
-    )(nu)
+    solution = jax.jit(lambda nu: hypergradient(outer, inner, TIGHT, z0, nu))(nu)
+    value, gradient, z_hat = solution.value, solution.gradient, solution.z_hat
     assert jax.tree.structure(gradient) == jax.tree.structure(nu)
     assert jax.tree.structure(z_hat) == jax.tree.structure(z0)
     expected_z, expected_log_penalty = _closed_form(LOG_PENALTY)

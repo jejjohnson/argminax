@@ -18,7 +18,8 @@ and `argminax.solve.laplace_mode_sites`.
 
 `hypergradient` states a bilevel problem: the value and gradient of an outer
 loss L(ẑ(ν), ν) with respect to ν, through ẑ(ν) = argmin_z 𝒥(z; ν), with any
-of these adjoints (``optx.ImplicitAdjoint`` by default).
+of these adjoints (``optx.ImplicitAdjoint`` by default), as a `BilevelSolution`
+that carries the inner solve's ``optx.RESULTS``.
 
 `to_optimistix_adjoint` turns a pipekit-cycle adjoint spec into the optimistix
 adjoint that implements it.
@@ -27,6 +28,7 @@ adjoint that implements it.
 from __future__ import annotations
 
 from argminax._src.adjoint import (
+    BilevelSolution,
     KStep,
     OneStep,
     hypergradient,
@@ -36,6 +38,7 @@ from argminax._src.adjoint import (
 
 
 __all__ = [
+    "BilevelSolution",
     "KStep",
     "OneStep",
     "hypergradient",
