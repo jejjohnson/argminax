@@ -23,8 +23,8 @@ Read "Boundaries", "What it is built on" and "The contracts" in `AGENTS.md` firs
 
 ## 3. Write it
 
-- **Imports** under the fixed aliases: `import equinox as eqx`, `import jax`, `import jax.numpy as jnp`, `import lineax as lx`, `import gaussx`, `from jaxtyping import Array, Float, PyTree`. `matfree` only inside the function that needs it, raising `MissingExtraError` naming `argminax[matfree]` when it is missing.
-- **Matrix-free operators.** Curvature is built from `jax.linearize` and `jax.linear_transpose` of the residuals (or taken from `gaussx.gauss_newton_operator`) and returned as a gaussx or lineax operator; library code never calls `.as_matrix()` or forms a Jacobian densely. Ŝ is an inverse applied by a solve, never `jnp.linalg.inv`.
+- **Imports** under the fixed aliases: `import equinox as eqx`, `import jax`, `import jax.numpy as jnp`, `import lineax as lx`, `import gaussx_linalg` (and `gaussx_infer`, `gaussx_sketch`, by the name's package), `from jaxtyping import Array, Float, PyTree`. `matfree` only inside the function that needs it, raising `MissingExtraError` naming `argminax[matfree]` when it is missing.
+- **Matrix-free operators.** Curvature is built from `jax.linearize` and `jax.linear_transpose` of the residuals (or taken from `gaussx_linalg.gauss_newton_operator`) and returned as a gaussx or lineax operator; library code never calls `.as_matrix()` or forms a Jacobian densely. Ŝ is an inverse applied by a solve, never `jnp.linalg.inv`.
 - **Structure tags are promises.** Tag `lx.positive_semidefinite_tag` (and `symmetric_tag`) only where the operator is PSD by construction: Gauss–Newton and Fisher curvature, Ŝ built from them. A full Hessian is PSD only at a minimum, so it is not tagged unless the caller says so.
 - **It traces.** No Python control flow, `float()` or `.item()` on traced values; a stochastic estimate (Hutchinson probes, perturbation samples) takes a keyword-only `key` last, never a host RNG; no `jax.jit` inside library code.
 - **Precision is the caller's.** Preserve the state's dtype; constants as Python scalars or in the state's dtype.

@@ -12,7 +12,8 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
+import gaussx_sketch
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -66,7 +67,7 @@ def marginal_variance(
         diag(Σ_x∣y) ≈ (1/N_ℰ) ∑ₑ v⁽ᵉ⁾ ⊙ Σ_x∣y v⁽ᵉ⁾,   v⁽ᵉ⁾ Rademacher
 
     Without a key the diagonal is exact, from one solve with Λ_x∣y per unknown
-    (`gaussx.diag_inv` with ``method="solve"``). With a key it is probed:
+    (`gaussx_linalg.diag_inv` with ``method="solve"``). With a key it is probed:
     each Rademacher probe v⁽ᵉ⁾ ∈ ℝ^D_x costs one solve, and the result carries
     the standard error of the N_ℰ probes. A solve stopped at a loose tolerance
     biases every probe the same way, so set the solver's tolerance below the
@@ -113,7 +114,9 @@ def marginal_variance(
     """
     _require_vector_mode(posterior)
     if key is None:
-        return gx.diag_inv(posterior.precision, method="solve", solver=posterior.solver)
+        return gaussx_linalg.diag_inv(
+            posterior.precision, method="solve", solver=posterior.solver
+        )
     _require_count(num_probes, "num_probes", minimum=2)
     size = jnp.shape(posterior.mode)[0]
     # v⁽ᵉ⁾ Rademacher, one row per probe
@@ -141,7 +144,9 @@ def marginal_variance(
     return VarianceEstimate(estimate=estimate, stderr=stderr)
 
 
-def low_rank(posterior: Laplace, rank: int, *, key: PRNGKeyArray) -> gx.LowRankUpdate:
+def low_rank(
+    posterior: Laplace, rank: int, *, key: PRNGKeyArray
+) -> gaussx_linalg.LowRankUpdate:
     """Return a low-rank form of the covariance of a whitened posterior.
 
         Λ_x∣y = I + Φ diag(γ − 1) Φᵀ + …,   Σ_x∣y ≈ I − Φ diag((γ − 1)/γ) Φᵀ
@@ -156,11 +161,11 @@ def low_rank(posterior: Laplace, rank: int, *, key: PRNGKeyArray) -> gx.LowRankU
     misses.
 
     Algorithm:
-        1. The R largest eigenpairs of Λ_x∣y by `gaussx.randomized_eigh`
+        1. The R largest eigenpairs of Λ_x∣y by `gaussx_sketch.randomized_eigh`
            (Rayleigh–Ritz with oversampling and power iterations), from
            products with Λ_x∣y only.
         2. Σ_x∣y ≈ I + Φ diag(c) Φᵀ with c_d = −(γ_d − 1)/γ_d, as a
-           `gaussx.LowRankUpdate` of the identity with orthonormal Φ.
+           `gaussx_linalg.LowRankUpdate` of the identity with orthonormal Φ.
 
     Args:
         posterior: A posterior in whitened coordinates, whose precision has
@@ -169,8 +174,8 @@ def low_rank(posterior: Laplace, rank: int, *, key: PRNGKeyArray) -> gx.LowRankU
         key: Random key for the test matrix.
 
     Returns:
-        Σ_x∣y as a (D_x, D_x) `gaussx.LowRankUpdate`, tagged symmetric and positive
-        semidefinite.
+        Σ_x∣y as a (D_x, D_x) `gaussx_linalg.LowRankUpdate`, tagged symmetric and
+        positive semidefinite.
 
     Raises:
         ValidationError: If the mode is not one-dimensional, or ``rank`` is
@@ -204,12 +209,14 @@ def low_rank(posterior: Laplace, rank: int, *, key: PRNGKeyArray) -> gx.LowRankU
         msg = f"'rank' must be at most the state size {size}, got {rank}"
         raise ValidationError(msg)
     # the R largest eigenpairs (γ_d, φ_d) of Λ_x∣y, from products with it only
-    eigenvalues, eigenvectors = gx.randomized_eigh(posterior.precision, rank, key=key)
+    eigenvalues, eigenvectors = gaussx_sketch.randomized_eigh(
+        posterior.precision, rank, key=key
+    )
     # c_d = −(γ_d − 1)/γ_d, the variance the data removed along φ_d
     removed = -(eigenvalues - 1.0) / eigenvalues
     identity = lx.IdentityLinearOperator(posterior.precision.in_structure())
     # Σ_x∣y ≈ I + Φ diag(c) Φᵀ
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         identity,
         eigenvectors,
         removed,

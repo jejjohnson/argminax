@@ -1,8 +1,8 @@
 """The differentiable fixed-point loop over Gaussian sites, for EP and PL.
 
-One site update is the caller's (and gaussx's: `gaussx.cavity_distribution`,
-`gaussx.ep_tilted_moments`, `gaussx.newton_update`,
-`gaussx.damped_natural_update`); the loop that iterates it to a tolerance and
+One site update is the caller's (and gaussx's: `gaussx_infer.cavity_distribution`,
+`gaussx_infer.ep_tilted_moments`, `gaussx_infer.newton_update`,
+`gaussx_infer.damped_natural_update`); the loop that iterates it to a tolerance and
 differentiates through the fixed point is here.
 """
 

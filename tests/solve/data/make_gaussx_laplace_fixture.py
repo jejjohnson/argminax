@@ -17,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import cyclopts
-import gaussx as gx
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -47,6 +46,11 @@ def main(path: Path) -> None:
     Args:
         path: Where to write the fixture.
     """
+    # Imported here, not at the top: pytest's --doctest-modules imports this
+    # file, and the test environment has no gaussx old enough to have
+    # `laplace_mode` (argminax installs the split packages).
+    import gaussx as gx
+
     out: dict[str, np.ndarray] = {}
     for name, (make_prior, make_likelihood, kwargs) in PRECISION_CASES.items():
         fit = gx.laplace_mode(make_prior(), make_likelihood(), **kwargs)

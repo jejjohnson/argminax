@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -30,7 +30,7 @@ __all__ = [
 
 
 # Up to this many unknowns `gauss_newton` forms Λ_x∣y densely; the same threshold
-# as gaussx.AutoSolver's.
+# as gaussx_linalg.AutoSolver's.
 _DENSE_THRESHOLD = 1000
 _PSD_TAGS = frozenset({lx.symmetric_tag, lx.positive_semidefinite_tag})
 
@@ -60,9 +60,9 @@ class Laplace(eqx.Module):
         mode: The mode x̂, of any array shape.
         precision: The posterior precision Λ_x∣y, a lineax operator on arrays
             of the shape of x̂, tagged positive semidefinite.
-        solver: The gaussx strategy for solves with Λ_x∣y: `gaussx.DenseSolver`
-            (the default), `gaussx.CGSolver`, or a lineax solver wrapped in
-            `gaussx.LineaxSolver`. A mode that is not a vector needs a lineax
+        solver: The gaussx strategy for solves with Λ_x∣y: `gaussx_linalg.DenseSolver`
+            (the default), `gaussx_linalg.CGSolver`, or a lineax solver wrapped in
+            `gaussx_linalg.LineaxSolver`. A mode that is not a vector needs a lineax
             solver or an iterative strategy, since gaussx's dense fallback
             assumes a vector.
 
@@ -85,7 +85,7 @@ class Laplace(eqx.Module):
 
         A gridded mode keeps its shape, here with a lineax CG solver.
 
-        >>> import gaussx as gx
+        >>> import gaussx_linalg
         >>> import jax
         >>> grid = jax.ShapeDtypeStruct((2, 3), jnp.float32)
         >>> identity = lx.IdentityLinearOperator(grid)
@@ -94,7 +94,7 @@ class Laplace(eqx.Module):
         ...     lx.TaggedLinearOperator(
         ...         2.0 * identity, lx.positive_semidefinite_tag
         ...     ),
-        ...     gx.LineaxSolver(lx.CG(rtol=1e-6, atol=1e-6)),
+        ...     gaussx_linalg.LineaxSolver(lx.CG(rtol=1e-6, atol=1e-6)),
         ... )
         >>> gridded.covariance().mv(jnp.ones((2, 3), jnp.float32)).shape
         (2, 3)
@@ -110,7 +110,7 @@ class Laplace(eqx.Module):
 
     mode: Float[Array, "*state"]
     precision: lx.AbstractLinearOperator
-    solver: gx.AbstractSolveStrategy = gx.DenseSolver()
+    solver: gaussx_linalg.AbstractSolveStrategy = gaussx_linalg.DenseSolver()
 
     def __check_init__(self) -> None:
         shape = jnp.shape(self.mode)
@@ -135,9 +135,9 @@ class Laplace(eqx.Module):
             Σ_x∣y v = Λ_x∣y⁻¹ v
 
         A diagonal Λ_x∣y (tagged PSD, as `Laplace` requires) is inverted in
-        closed form with any strategy. Otherwise, with `gaussx.DenseSolver`
-        on a vector mode, or a lineax solver in `gaussx.LineaxSolver`, this
-        is `gaussx.inv`, which keeps the structure of Λ_x∣y (a low-rank
+        closed form with any strategy. Otherwise, with `gaussx_linalg.DenseSolver`
+        on a vector mode, or a lineax solver in `gaussx_linalg.LineaxSolver`, this
+        is `gaussx_linalg.inv`, which keeps the structure of Λ_x∣y (a low-rank
         update, a Kronecker product is inverted in closed form) and falls back
         to that solver. Any other strategy applies Σ_x∣y by one solve with
         Λ_x∣y per product.
@@ -147,13 +147,16 @@ class Laplace(eqx.Module):
         """
         diagonal = _tagged_diagonal(self.precision)
         if diagonal is not None:
-            # a diagonal Λ_x∣y, tagged PSD, is inverted in closed form: gaussx.inv
-            # does not look through the tag, so it is peeled here
-            return lx.TaggedLinearOperator(gx.inv(diagonal), _PSD_TAGS)
-        if isinstance(self.solver, gx.LineaxSolver):
-            return gx.inv(self.precision, solver=self.solver.solver)
-        if isinstance(self.solver, gx.DenseSolver) and jnp.ndim(self.mode) == 1:
-            return gx.inv(self.precision)
+            # a diagonal Λ_x∣y, tagged PSD, is inverted in closed form:
+            # gaussx_linalg.inv does not look through the tag, so it is peeled here
+            return lx.TaggedLinearOperator(gaussx_linalg.inv(diagonal), _PSD_TAGS)
+        if isinstance(self.solver, gaussx_linalg.LineaxSolver):
+            return gaussx_linalg.inv(self.precision, solver=self.solver.solver)
+        if (
+            isinstance(self.solver, gaussx_linalg.DenseSolver)
+            and jnp.ndim(self.mode) == 1
+        ):
+            return gaussx_linalg.inv(self.precision)
         return lx.FunctionLinearOperator(
             lambda vector: self.solver.solve(self.precision, vector),
             self.precision.in_structure(),
@@ -165,16 +168,16 @@ class Laplace(eqx.Module):
 
             log |Λ_x∣y| = −log |Σ_x∣y|
 
-        Exact with `gaussx.DenseSolver` or a solve-only strategy
-        (`gaussx.logdet`); a stochastic estimate with `gaussx.CGSolver`, the
-        default of `gauss_newton`'s matrix-free path.
+        Exact with `gaussx_linalg.DenseSolver` or a solve-only strategy
+        (`gaussx_linalg.logdet`); a stochastic estimate with
+        `gaussx_linalg.CGSolver`, the default of `gauss_newton`'s matrix-free path.
 
         Returns:
             The scalar log |Λ_x∣y|.
         """
-        if isinstance(self.solver, gx.AbstractSolverStrategy):
+        if isinstance(self.solver, gaussx_linalg.AbstractSolverStrategy):
             return self.solver.logdet(self.precision)
-        return gx.logdet(self.precision)
+        return gaussx_linalg.logdet(self.precision)
 
     def sample(self, n: int, *, key: PRNGKeyArray) -> Float[Array, " member *state"]:
         """Draw samples from 𝒩(x̂, Σ_x∣y) by a Cholesky factor of the precision.
@@ -194,7 +197,7 @@ class Laplace(eqx.Module):
             The draws x⁽ᵉ⁾, shape (N_ℰ, *x̂.shape), in the dtype of ``mode``.
         """
         # Λ_x∣y = L Lᵀ over the flattened state, densifying a matrix-free one
-        factor = gx.cholesky(self.precision)
+        factor = gaussx_linalg.cholesky(self.precision)
         # Lᵀ, an operator, so the solve below stays triangular
         upper = factor.T
         size = jnp.size(self.mode)
@@ -224,7 +227,7 @@ def gauss_newton(
     *,
     dense: bool | None = None,
     jac: Literal["fwd", "bwd"] = "fwd",
-    solver: gx.AbstractSolveStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolveStrategy | None = None,
 ) -> Laplace:
     """Build the Laplace posterior at a minimum from whitened residuals.
 
@@ -241,9 +244,9 @@ def gauss_newton(
         1. Dense (D_x up to 1000 by default): form J_r by `jax.jacfwd` (or
            `jax.jacrev` with ``jac="bwd"``), then Λ_x∣y = J_rᵀ J_r, symmetrised
            before it is tagged positive semidefinite; solves use
-           `gaussx.DenseSolver`.
-        2. Matrix-free: Λ_x∣y v = J_rᵀ (J_r v) by `gaussx.gauss_newton_operator`,
-           never formed; solves use `gaussx.CGSolver`.
+           `gaussx_linalg.DenseSolver`.
+        2. Matrix-free: Λ_x∣y v = J_rᵀ (J_r v) by `gaussx_linalg.gauss_newton_operator`,
+           never formed; solves use `gaussx_linalg.CGSolver`.
 
     A forward model behind ``jax.custom_vjp`` (a diffrax solve with its
     default adjoint) refuses forward mode: pass ``jac="bwd"``, which forms
@@ -258,7 +261,7 @@ def gauss_newton(
         jac: How J_r is reached: ``"fwd"`` (Jacobian-vector products) or
             ``"bwd"`` (vector-Jacobian products).
         solver: The gaussx strategy for the posterior; default
-            `gaussx.DenseSolver` when dense, `gaussx.CGSolver` when
+            `gaussx_linalg.DenseSolver` when dense, `gaussx_linalg.CGSolver` when
             matrix-free, with rtol = atol = max(1e-10, 100 × machine
             epsilon) for the dtype of x̂ (1e-10 in float64, about 1e-5 in
             float32).
@@ -311,12 +314,14 @@ def gauss_newton(
 
     if not use_dense:
         # Λ_x∣y v = J_rᵀ (J_r v), PSD-tagged by gaussx
-        precision = gx.gauss_newton_operator(flat_residuals, mode, jac=jac)
+        precision = gaussx_linalg.gauss_newton_operator(flat_residuals, mode, jac=jac)
         machine_epsilon = float(jnp.finfo(mode.dtype).eps)
         # tol = max(10⁻¹⁰, 100 × machine epsilon): 1e-10 in float64, ~1e-5 in f32
         tolerance = max(1e-10, 100.0 * machine_epsilon)
         strategy = (
-            gx.CGSolver(rtol=tolerance, atol=tolerance) if solver is None else solver
+            gaussx_linalg.CGSolver(rtol=tolerance, atol=tolerance)
+            if solver is None
+            else solver
         )
         return Laplace(mode, precision, strategy)
 
@@ -326,9 +331,9 @@ def gauss_newton(
     # J_rᵀ J_r
     gram = einx.dot("residual row, residual col -> row col", jacobian, jacobian)
     # Λ_x∣y = ½ (J_rᵀ J_r + (J_rᵀ J_r)ᵀ), symmetrised so the PSD tag is exact
-    matrix = gx.symmetrize(gram)
+    matrix = gaussx_linalg.symmetrize(gram)
     precision = lx.MatrixLinearOperator(matrix, _PSD_TAGS)
-    strategy = gx.DenseSolver() if solver is None else solver
+    strategy = gaussx_linalg.DenseSolver() if solver is None else solver
     return Laplace(mode, precision, strategy)
 
 

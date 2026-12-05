@@ -68,12 +68,12 @@ Before writing a helper, a solver, an operator or a diagnostic, find out whether
 |---|---|
 | A solve loop around `optx.minimise` internals, a hand-rolled BFGS or Newton | `optx.minimise`, `optx.least_squares` with an optimistix solver; `argminax.solve.GaussNewtonCG` for Gauss–Newton or Levenberg–Marquardt with a matrix-free inner CG |
 | `jnp.linalg.solve`, `jnp.linalg.inv`, a hand-rolled CG | lineax (`lx.linear_solve` with `lx.CG`, `lx.Cholesky`, …) or the gaussx solve for the operator |
-| A dense `K.T @ inv(S_eps) @ K + inv(S_a)` | `gaussx.gauss_newton_operator` (matrix-free and PSD-tagged) or `gaussx.gauss_newton_precision` for a small dense Jacobian; `argminax.curvature` builds Ŝ on them in Wave 1 (#17) |
-| A log-determinant | gaussx (`gaussx.logdet` and the structured forms); `matfree` behind the `argminax[matfree]` extra for stochastic Lanczos quadrature |
-| One Newton step | `gaussx.newton_update` |
-| One step of the Bayesian learning rule | `gaussx.blr_diag_update` on the log-joint (the prior folded into the gradient and the Hessian). The full-rank transform writes its two-line step in `argminax._src.blr._full_rank._transform`, because it needs the mean that `gaussx.blr_full_update` solves for and does not return, and an untagged solve for `newton`; its tests pin the step to `gaussx.blr_full_update` |
+| A dense `K.T @ inv(S_eps) @ K + inv(S_a)` | `gaussx_linalg.gauss_newton_operator` (matrix-free and PSD-tagged) or `gaussx_linalg.gauss_newton_precision` for a small dense Jacobian; `argminax.curvature` builds Ŝ on them in Wave 1 (#17) |
+| A log-determinant | gaussx (`gaussx_linalg.logdet` and the structured forms); `matfree` behind the `argminax[matfree]` extra for stochastic Lanczos quadrature |
+| One Newton step | `gaussx_infer.newton_update` |
+| One step of the Bayesian learning rule | `gaussx_infer.blr_diag_update` on the log-joint (the prior folded into the gradient and the Hessian). The full-rank transform writes its two-line step in `argminax._src.blr._full_rank._transform`, because it needs the mean that `gaussx_infer.blr_full_update` solves for and does not return, and an untagged solve for `newton`; its tests pin the step to `gaussx_infer.blr_full_update` |
 | A curvature name (`"ggn"`, `"identity"`) or callable turned into C(μ, g), or into a factor G with C = G Gᵀ | `resolve_curvature`, `resolve_curvature_factor` and `psd_factor` in `argminax._src.blr._curvature` |
-| A precision that is a diagonal plus a low-rank factor, and a solve with it | `gaussx.low_rank_plus_diag(d, U, psd=True)` and `gaussx.solve`, which uses the Woodbury identity |
+| A precision that is a diagonal plus a low-rank factor, and a solve with it | `gaussx_linalg.low_rank_plus_diag(d, U, psd=True)` and `gaussx_linalg.solve`, which uses the Woodbury identity |
 | Newton's method inside an optax loop | `argminax.blr.newton`; for a solve to a tolerance, `argminax.solve.GaussNewtonCG` or an optimistix solver |
 | The posterior of an optimiser state (a mean and a covariance, a sampler, a variance) | `argminax.blr.blr_posterior`, which returns a `Laplace`; then `Laplace.sample`, `marginal_variance` and `argminax.diagnose` |
 | An Adam-like optimiser that also gives a variance | `argminax.blr.blr_diagonal`, `argminax.blr.ivon` |

@@ -3,13 +3,14 @@
 The port tests compare against optax_bayes's ``blr_full_rank_for_loss`` and
 ``newton_for_loss`` on the regression of ``_REGRESSION.py``; the rest pin the
 step to its closed forms: exact recovery of a linear-Gaussian posterior in one
-step (gate G1 of #58), `gaussx.blr_full_update` on the log-joint, and the
+step (gate G1 of #58), `gaussx_infer.blr_full_update` on the log-joint, and the
 shift the damping gives the fixed point.
 """
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -104,7 +105,7 @@ def test_step_equals_the_gaussx_step_on_the_log_joint() -> None:
     for _ in range(3):
         mean = jnp.linalg.solve(state.precision, state.nat_mean)
         # ∇ log p(𝒟, θ) = −g − δ (μ − μ₀),  ∇² log p(𝒟, θ) = −(C + δ I)
-        nat_mean, precision = gx.blr_full_update(
+        nat_mean, precision = gaussx_infer.blr_full_update(
             state.nat_mean,
             state.precision,
             -grads - delta * (mean - prior_mean),
@@ -194,7 +195,7 @@ def test_float32_parameters_stay_float32() -> None:
 
 @pytest.mark.parametrize(
     "solver",
-    [lx.Cholesky(), gx.CGSolver(rtol=1e-12, atol=1e-12)],
+    [lx.Cholesky(), gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12)],
     ids=["lineax-cholesky", "gaussx-cg"],
 )
 def test_a_lineax_solver_and_a_gaussx_strategy_agree_with_the_default(solver) -> None:

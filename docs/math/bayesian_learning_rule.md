@@ -133,7 +133,7 @@ $$\vect{d}^{(i+1)} = \max\left((1 - \alpha) \vect{d}^{(i)} + \alpha (\delta + \v
 
 $$\vect{d}^{(i+1)} \odot \gvect{\mu}_\theta^{(i+1)} = (1 - \alpha) \vect{d}^{(i)} \odot \gvect{\mu}_\theta^{(i)} + \alpha (\delta \mu_0 - \vect{g} + \vect{c} \odot \gvect{\mu}_\theta^{(i)}).$$ (eq-blr-diagonal-natural-mean)
 
-The damping is a floor on the precision here, and the prior mean $\mu_0$ is one scalar for every parameter. The transform works leaf by leaf on a parameter pytree, and takes its step from `gaussx.blr_diag_update` on the log-joint. [](#code-blr-diagonal) writes the same step by hand.
+The damping is a floor on the precision here, and the prior mean $\mu_0$ is one scalar for every parameter. The transform works leaf by leaf on a parameter pytree, and takes its step from `gaussx_infer.blr_diag_update` on the log-joint. [](#code-blr-diagonal) writes the same step by hand.
 
 ```{code-block} python
 :caption: One step of [](#eq-blr-diagonal-precision) and [](#eq-blr-diagonal-natural-mean) by hand, checked against `blr_diagonal`.
@@ -211,7 +211,8 @@ The curvature is $\vect{g} \vect{g}^\top$ (`"ggn"`), zero (`"identity"`) or a ca
 :caption: One step of [](#eq-blr-full-rank-precision) and [](#eq-blr-natural-mean) by hand, checked against `blr_full_rank`.
 :label: code-blr-full-rank
 import einx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -239,7 +240,7 @@ def full_rank_step_by_hand(
     # today (gaussx)
     # μ_θ = Λ_θ⁻¹ (Λ_θ μ_θ), by Cholesky since Λ_θ is tagged PSD
     operator = lx.MatrixLinearOperator(precision, lx.positive_semidefinite_tag)
-    mean = gx.solve(operator, nat_mean)  # (D_θ,) → (D_θ,)
+    mean = gaussx_linalg.solve(operator, nat_mean)  # (D_θ,) → (D_θ,)
     # C = g gᵀ
     curvature = einx.dot("row, column -> row column", grad, grad)  # → (D_θ, D_θ)
     # Λ_θ ← (1 − α) Λ_θ + α (δ I + C) + β I
@@ -254,7 +255,7 @@ def full_rank_step_by_hand(
     # today (gaussx)
     # Δθ = Λ_θ'⁻¹ (Λ_θ μ_θ)' − μ_θ
     new_operator = lx.MatrixLinearOperator(new_precision, lx.positive_semidefinite_tag)
-    update = gx.solve(new_operator, new_nat_mean) - mean  # (D_θ,) → (D_θ,)
+    update = gaussx_linalg.solve(new_operator, new_nat_mean) - mean  # (D_θ,) → (D_θ,)
     return update, new_precision, new_nat_mean
 
 
@@ -305,7 +306,8 @@ A step costs $O(D_\theta (R + K)^2)$, which is $O(D_\theta R^2)$ for the two bui
 :caption: One step of [](#eq-blr-low-rank-stack), [](#eq-blr-low-rank-factor) and [](#eq-blr-low-rank-diagonal) by hand, on a step that discards a direction, checked against `blr_low_rank`.
 :label: code-blr-low-rank
 import einx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
@@ -337,8 +339,8 @@ def low_rank_step_by_hand(
     rank = low_rank_factor.shape[1]
     # today (gaussx)
     # μ_θ = (diag(d) + U Uᵀ)⁻¹ (Λ_θ μ_θ), by the Woodbury identity
-    operator = gx.low_rank_plus_diag(diag_precision, low_rank_factor, psd=True)
-    mean = gx.solve(operator, nat_mean)  # (D_θ,) → (D_θ,)
+    operator = gaussx_linalg.low_rank_plus_diag(diag_precision, low_rank_factor, psd=True)
+    mean = gaussx_linalg.solve(operator, nat_mean)  # (D_θ,) → (D_θ,)
     # G = g, one column, so C = G Gᵀ = g gᵀ
     curvature_factor = einx.id("state -> state 1", grad)  # (D_θ,) → (D_θ, K)
     # Ũ = [√(1 − α) U, √α G]
@@ -363,8 +365,8 @@ def low_rank_step_by_hand(
     joint_grad = grad + prior_precision * (mean - prior_mean)
     # today (gaussx)
     # Δθ = −α (diag(d) + U Uᵀ)⁻¹ (g + δ (μ_θ − μ₀)), with the new d and U
-    new_operator = gx.low_rank_plus_diag(new_diag, new_factor, psd=True)
-    update = gx.solve(new_operator, -step_size * joint_grad)  # (D_θ,) → (D_θ,)
+    new_operator = gaussx_linalg.low_rank_plus_diag(new_diag, new_factor, psd=True)
+    update = gaussx_linalg.solve(new_operator, -step_size * joint_grad)  # (D_θ,) → (D_θ,)
     # Λ_θ μ_θ = (diag(d) + U Uᵀ) (μ_θ + Δθ)
     new_nat_mean = new_operator.mv(mean + update)  # (D_θ,) → (D_θ,)
     return update, new_diag, new_factor, new_nat_mean
@@ -542,7 +544,7 @@ The rank-one $\vect{g} \vect{g}^\top$ can also be unstable under a nearly flat p
 | Issue | Handling |
 | --- | --- |
 | Float32 parameters with `jax_enable_x64` on | The state, the updates and the posterior keep the dtype of the parameters, and a gradient in another dtype is cast to it. |
-| An ill-conditioned precision | Damping, an informative prior, or a `solver` (a lineax solver or a gaussx strategy such as `gaussx.CGSolver`). |
+| An ill-conditioned precision | Damping, an informative prior, or a `solver` (a lineax solver or a gaussx strategy such as `gaussx_linalg.CGSolver`). |
 | Cancellation in the mean | The state holds the natural mean and the precision, and the mean is formed only when it is needed. |
 | Tracing | Every `update` is a pure function with no Python control flow on traced values, so it runs under `jax.jit`. The states are `NamedTuple` pytrees, so they can be carried through `jax.lax.scan`. |
 | Differentiating through a step | The truncation of the low-rank factor and the factoring of a callable's curvature have their own derivative rules, because JAX's rules for the SVD and the eigendecomposition are NaN at repeated singular values or eigenvalues. |
@@ -606,7 +608,8 @@ which is the Kalman measurement update in information form, from any start. [](#
 :caption: One full-rank step with the exact curvature and $\alpha = 1$ is the Kalman measurement update [](#eq-blr-kalman).
 :label: code-blr-kalman
 import einx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -659,7 +662,7 @@ obs_cov = obs_cov / prior_precision + noise_std**2 * jnp.eye(5)  # → (D_y, D_y
 # today (gaussx)
 # (H Λ_θ⁻¹ Hᵀ + Λ_ε⁻¹)⁻¹ (y − H μ₀)
 obs_cov_operator = lx.MatrixLinearOperator(obs_cov, lx.positive_semidefinite_tag)
-weights = gx.solve(obs_cov_operator, observations - obs_operator @ prior_mean)
+weights = gaussx_linalg.solve(obs_cov_operator, observations - obs_operator @ prior_mean)
 # Λ_θ⁻¹ Hᵀ (H Λ_θ⁻¹ Hᵀ + Λ_ε⁻¹)⁻¹ (y − H μ₀)
 increment = einx.dot("obs state, obs -> state", obs_operator, weights)  # → (D_θ,)
 increment = increment / prior_precision

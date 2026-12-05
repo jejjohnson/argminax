@@ -1,7 +1,7 @@
 """Damped Newton loops to the mode of a latent Gaussian model, and the Gaussian there.
 
-One Newton step's algebra is gaussx's (`gaussx.laplace_model` for a GMRF prior,
-`gaussx.newton_update` for site naturals); the loop that iterates it to a
+One Newton step's algebra is gaussx's (`gaussx_infer.laplace_model` for a GMRF prior,
+`gaussx_infer.newton_update` for site naturals); the loop that iterates it to a
 tolerance is here, as a ``lax.while_loop``, with the mode differentiated
 implicitly. Three entry points cover the three forms the stack uses:
 
@@ -19,7 +19,8 @@ from typing import Any, cast
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -106,10 +107,10 @@ def _sites(
     state: Float[Array, " state"],
     precision_floor: float,
 ) -> tuple[Float[Array, " state"], Float[Array, " state"]]:
-    """The Newton site naturals (Λμ_site, Λ_site) at f, by `gaussx.newton_update`."""
+    """The Newton site naturals (Λμ_site, Λ_site) at f, by gaussx's `newton_update`."""
     gradient, curvature = _site_derivatives(log_likelihood, state)
     # Λ_site = max(−h, floor), Λμ_site = g + Λ_site ⊙ f
-    information, precision = gx.newton_update(
+    information, precision = gaussx_infer.newton_update(
         state, gradient, curvature, precision_floor=precision_floor
     )
     return information, precision
@@ -270,8 +271,8 @@ def _implicit_fixed_point(
 class LaplaceModeResult(eqx.Module):
     """The Gaussian 𝒩(x̂, Λ_x∣y⁻¹) at the mode, with gaussx's `LaplaceResult` fields.
 
-    The fields are those of ``gaussx.LaplaceResult``, so code that reads it
-    (``gaussx.vb_mean_correction``, pyrox-lgm's ``inla()``) works on this
+    The fields are those of ``gaussx_infer.LaplaceResult``, so code that reads it
+    (``gaussx_infer.vb_mean_correction``, pyrox-lgm's ``inla()``) works on this
     result unchanged; `posterior` gives the same Gaussian as an
     `argminax.curvature.Laplace`.
 
@@ -399,12 +400,12 @@ def laplace_mode(
     a site-factorising gaussx likelihood holding y ∈ ℝ^D_y. At iteration i,
     g⁽ⁱ⁾ = ∇ log p(y ∣ H x⁽ⁱ⁾ + o) and Λ_site⁽ⁱ⁾ = −∇² of the same, per site.
     This is gaussx's ``laplace_mode`` moved here (jejjohnson/gaussx#814), with
-    the same signature and result: each step is `gaussx.LaplaceModel.newton`,
+    the same signature and result: each step is `gaussx_infer.LaplaceModel.newton`,
     Λ_x∣y keeps the structure gaussx gives it (banded, sparse, diagonal or
     dense), and a hard constraint Vᵀ x = 0 is kriged at every step.
 
     Algorithm:
-        1. Build the model (`gaussx.laplace_model`) and project the start off
+        1. Build the model (`gaussx_infer.laplace_model`) and project the start off
            the null space.
         2. Run the damped Newton loop, a ``lax.while_loop`` with gradients
            stopped, until ‖Δx‖_∞ ≤ tol (1 + ‖x‖_∞), with tol floored at 64
@@ -412,7 +413,7 @@ def laplace_mode(
         3. Attach implicit tangents to the mode (``jax.lax.custom_root``),
            solved with the factor of Λ_x∣y at the mode: one solve per VJP.
         4. Refactorise at the mode and assemble the log-marginal
-           (`gaussx.laplace_result`).
+           (`gaussx_infer.laplace_result`).
 
     Args:
         prior: The latent field, a gaussx ``GaussianMRF`` or ``IntrinsicGMRF``.
@@ -436,12 +437,13 @@ def laplace_mode(
 
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> from argminax.solve import laplace_mode
-        >>> prior = gaussx.GaussianMRF(
+        >>> prior = gaussx_infer.GaussianMRF(
         ...     jnp.zeros(3), lx.DiagonalLinearOperator(jnp.ones(3))
         ... )
-        >>> counts = gaussx.PoissonLikelihood(jnp.array([0.0, 1.0, 4.0]))
+        >>> counts = gaussx_infer.PoissonLikelihood(jnp.array([0.0, 1.0, 4.0]))
         >>> fit = laplace_mode(prior, counts)
         >>> bool(fit.converged), fit.mode.shape
         (True, (3,))
@@ -465,7 +467,9 @@ def laplace_mode(
     _validate(max_iter, tol, damping)
 
     # --- the model and its start ---
-    model = gx.laplace_model(prior, likelihood, projector=projector, offset=offset)
+    model = gaussx_infer.laplace_model(
+        prior, likelihood, projector=projector, offset=offset
+    )
     dtype = prior.loc.dtype
     size = prior.event_shape[0]
     start = jnp.zeros(size, dtype) if init is None else jnp.asarray(init, dtype)
@@ -484,13 +488,13 @@ def laplace_mode(
 
     # --- implicit tangents, with the factor at the mode ---
     frozen_prior = _stop_gradient(prior)
-    frozen_fit = gx.laplace_result(
+    frozen_fit = gaussx_infer.laplace_result(
         frozen_model, frozen_prior, estimate, n_iter, converged
     )
     mode = _implicit_mode(model, estimate, frozen_fit.factor)
 
     # --- the Gaussian and the log-marginal at the mode ---
-    fit = gx.laplace_result(model, prior, mode, n_iter, converged)
+    fit = gaussx_infer.laplace_result(model, prior, mode, n_iter, converged)
     return LaplaceModeResult(
         mode=fit.mode,
         hessian=fit.hessian,
@@ -542,7 +546,7 @@ class CovarianceLaplaceResult(eqx.Module):
             convergence.
         variance: diag(Σ_f∣y), the marginal variances; ``None`` when the fit
             was made with ``with_variance=False``.
-        log_marginal: The Laplace log-marginal by `gaussx.site_log_evidence`,
+        log_marginal: The Laplace log-marginal by `gaussx_infer.site_log_evidence`,
             with the objective evaluated exactly at f₁ = ``mean`` and the
             sites at f̂; ``None`` when the fit was made with
             ``with_log_marginal=False``. For an exact solver it is the
@@ -555,7 +559,7 @@ class CovarianceLaplaceResult(eqx.Module):
         n_iter: Iterations taken.
         converged: Whether the last step met the tolerance.
         prior_cov: The prior covariance K_XX the fit was made with.
-        site_posterior: The Gaussian at f̂ as a `gaussx.SitePosterior`, which
+        site_posterior: The Gaussian at f̂ as a `gaussx_infer.SitePosterior`, which
             solves through the fit's solver strategy: its ``variance`` gives
             diag(Σ_f∣y) later, and its ``covariance`` Σ_f∣y as a lazy
             operator.
@@ -570,7 +574,7 @@ class CovarianceLaplaceResult(eqx.Module):
     n_iter: Int[Array, ""]
     converged: Bool[Array, ""]
     prior_cov: lx.AbstractLinearOperator
-    site_posterior: gx.SitePosterior
+    site_posterior: gaussx_infer.SitePosterior
 
     @property
     def posterior(self) -> Laplace:
@@ -580,7 +584,7 @@ class CovarianceLaplaceResult(eqx.Module):
         `Laplace` is used.
         """
         # K_XX⁻¹
-        inverse = gx.inv(self.prior_cov)
+        inverse = gaussx_linalg.inv(self.prior_cov)
         # Λ_site as a diagonal matrix
         sites = lx.DiagonalLinearOperator(self.site_precision)
         # K_XX⁻¹ + Λ_site
@@ -626,7 +630,7 @@ def laplace_mode_covariance(
     damping: float = 1.0,
     precision_floor: float = 1e-6,
     adjoint: optx.ImplicitAdjoint | None = None,
-    solver: gx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
     with_variance: bool = True,
     with_log_marginal: bool = True,
     key: Array | None = None,
@@ -637,19 +641,19 @@ def laplace_mode_covariance(
         f ← (1 − α) f + α f_Newton
 
     f ∈ ℝ^N are the latent values at the N training inputs X, with prior mean
-    μ_f and covariance K_XX. The sites (Λμ_site, Λ_site) = `gaussx.newton_update`
+    μ_f and covariance K_XX. The sites (Λμ_site, Λ_site) = `gaussx_infer.newton_update`
     at f, with Λ_site = max(−h, floor), g = ∇_f log p and h = diag(∇²_f log p),
     are a Gaussian pseudo-likelihood with mean μ_site = Λμ_site / Λ_site, and
     f_Newton is the posterior mean under it (Rasmussen and Williams 2006,
-    algorithm 3.1), by `gaussx.site_posterior`. Every solve against A goes
+    algorithm 3.1), by `gaussx_infer.site_posterior`. Every solve against A goes
     through ``solver``, so with an iterative strategy and a matrix-free K_XX
     no N × N matrix is formed. This is the loop of pyrox-gp's
     ``LaplaceInference`` and ``GaussNewtonInference`` (which differ only in
     their floor), as a ``lax.while_loop``.
 
-    ``solver=None`` (or ``gaussx.DenseSolver``) factors A densely and gives
-    the standard, exact log-marginal; ``gaussx.CGSolver``, with or without a
-    preconditioner, and ``gaussx.BBMMSolver`` solve by CG and give the
+    ``solver=None`` (or ``gaussx_linalg.DenseSolver``) factors A densely and gives
+    the standard, exact log-marginal; ``gaussx_linalg.CGSolver``, with or without a
+    preconditioner, and ``gaussx_linalg.BBMMSolver`` solve by CG and give the
     pseudo-observation form with a stochastic log-determinant (the solver
     table is on the ``argminax.solve`` API page).
 
@@ -657,7 +661,7 @@ def laplace_mode_covariance(
     and the test ‖Δf‖_∞ < tol cannot resolve below it: give the solver an
     rtol (and atol) at least ten times tighter than ``tol``, relative to the
     scale of f. Each solve of the loop, and the one at the mode, is checked
-    against the strategy's own tolerances (`gaussx.linear_solve_with_info`),
+    against the strategy's own tolerances (`gaussx_linalg.linear_solve_with_info`),
     never raises, and makes ``converged`` false when it misses them. The
     variances and the log-marginal solve through the strategy itself, which
     raises at ``max_steps`` when built with ``throw=True`` (gaussx's
@@ -666,12 +670,12 @@ def laplace_mode_covariance(
     Algorithm:
         1. From f = μ_f, iterate the damped update until ‖Δf‖_∞ < tol (tol
            floored at 64 machine epsilons of the dtype) or ``max_iter``; each
-           step is `gaussx.site_posterior` with ``solver``.
+           step is `gaussx_infer.site_posterior` with ``solver``.
         2. Make the mode implicit through its fixed point f̂ = μ_f∣y(f̂),
            with the tangent solve of ``adjoint`` (matrix-free by default).
-        3. At f̂: the sites and the posterior mean (`gaussx.site_posterior`),
+        3. At f̂: the sites and the posterior mean (`gaussx_infer.site_posterior`),
            the marginal variances (``SitePosterior.variance``) and the
-           Laplace log-marginal (`gaussx.site_log_evidence`), each when asked
+           Laplace log-marginal (`gaussx_infer.site_log_evidence`), each when asked
            for.
 
     Args:
@@ -702,7 +706,7 @@ def laplace_mode_covariance(
         solver: The gaussx solver strategy for every solve against
             A = K_XX + Λ_site⁻¹, in the loop, in the tangents and at the
             mode. ``None`` is one dense Cholesky of A per step (a structured
-            K_XX is densified, with a ``gaussx.DenseFallbackWarning``).
+            K_XX is densified, with a ``gaussx_linalg.DenseFallbackWarning``).
         with_variance: Whether to compute ``variance``: N solves against A
             with an iterative solver, one at a time. Pass ``False`` for a
             large N, and ask ``site_posterior.variance`` later.
@@ -746,8 +750,9 @@ def laplace_mode_covariance(
         Conjugate gradients reach the same mode, with tolerances well below
         the loop's:
 
-        >>> import gaussx
-        >>> conjugate = gaussx.CGSolver(rtol=1e-10, atol=1e-10)
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
+        >>> conjugate = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10)
         >>> iterative = laplace_mode_covariance(
         ...     prior, jnp.zeros(3), log_likelihood, solver=conjugate
         ... )
@@ -758,7 +763,7 @@ def laplace_mode_covariance(
         wait until they are needed:
 
         >>> import jax.random as jr
-        >>> bbmm = gaussx.BBMMSolver(rtol=1e-10, atol=1e-10, num_probes=8)
+        >>> bbmm = gaussx_linalg.BBMMSolver(rtol=1e-10, atol=1e-10, num_probes=8)
         >>> stochastic = laplace_mode_covariance(
         ...     prior,
         ...     jnp.zeros(3),
@@ -811,10 +816,12 @@ def laplace_mode_covariance(
     if not lx.is_positive_semidefinite(prior_cov):
         msg = "'prior_cov' must be tagged positive semidefinite, got tags without it"
         raise ValidationError(msg)
-    if solver is not None and not isinstance(solver, gx.AbstractSolverStrategy):
+    if solver is not None and not isinstance(
+        solver, gaussx_linalg.AbstractSolverStrategy
+    ):
         msg = (
             "'solver' must be a gaussx solver strategy (for example "
-            f"gaussx.CGSolver()) or None, got {type(solver).__name__}"
+            f"gaussx_linalg.CGSolver()) or None, got {type(solver).__name__}"
         )
         raise ValidationError(msg)
     prior_mean = jnp.asarray(prior_mean)
@@ -875,7 +882,7 @@ def laplace_mode_covariance(
         site_log_densities = log_likelihood(posterior.mean)
         # ∑ₙ log p(yₙ ∣ f₁ₙ)
         log_density = einx.sum("state ->", site_log_densities)
-        log_marginal = gx.site_log_evidence(posterior, log_density, key=key)
+        log_marginal = gaussx_infer.site_log_evidence(posterior, log_density, key=key)
     return CovarianceLaplaceResult(
         mode=mode,
         site_information=posterior.site_information,
@@ -896,23 +903,23 @@ def _site_posterior(
     prior_mean: Float[Array, " state"],
     log_likelihood: Callable[[Float[Array, " state"]], Float[Array, " state"]],
     precision_floor: float,
-    solver: gx.AbstractSolverStrategy | None,
-) -> tuple[gx.SitePosterior, Bool[Array, ""]]:
+    solver: gaussx_linalg.AbstractSolverStrategy | None,
+) -> tuple[gaussx_infer.SitePosterior, Bool[Array, ""]]:
     """The Gaussian under the Newton sites at f, and whether its solve held.
 
         w = A⁻¹ (μ_site − μ_f),   A = K_XX + Λ_site⁻¹
         f_Newton = μ_f + K_XX w
 
-    A dense solver is `gaussx.site_posterior` itself, which is exact. An
-    iterative one solves through `gaussx.linear_solve_with_info`, which never
+    A dense solver is `gaussx_infer.site_posterior` itself, which is exact. An
+    iterative one solves through `gaussx_linalg.linear_solve_with_info`, which never
     raises at ``max_steps`` and certifies the recomputed residual
     maxₙ |b − A w|ₙ ≤ tol_abs + tol_rel maxₙ |bₙ| against the strategy's own
-    tolerances; `gaussx.site_posterior` returns no such verdict, so its
+    tolerances; `gaussx_infer.site_posterior` returns no such verdict, so its
     iterative branch is written out here.
     """
     information, precision = _sites(log_likelihood, latent, precision_floor)
-    if solver is None or isinstance(solver, gx.DenseSolver):
-        posterior = gx.site_posterior(
+    if solver is None or isinstance(solver, gaussx_linalg.DenseSolver):
+        posterior = gaussx_infer.site_posterior(
             prior_mean, prior_cov, information, precision, solver=solver
         )
         return posterior, jnp.asarray(True)
@@ -923,12 +930,12 @@ def _site_posterior(
     # A = K_XX + Λ_site⁻¹
     system = lx.TaggedLinearOperator(prior_cov + site_variance, _PSD)
     # w = A⁻¹ (μ_site − μ_f)
-    weights, info = gx.linear_solve_with_info(
+    weights, info = gaussx_linalg.linear_solve_with_info(
         system, site_mean - prior_mean, solver=solver
     )
     # K_XX w
     shift = prior_cov.mv(weights)
-    posterior = gx.SitePosterior(
+    posterior = gaussx_infer.SitePosterior(
         prior_mean=prior_mean,
         prior_cov=prior_cov,
         site_information=information,
@@ -966,7 +973,7 @@ def laplace_mode_sites(
     the latent values at the N inputs, with prior mean μ_f. This is the loop of
     pyrox-gp's ``LaplaceMarkovInference`` and ``GaussNewtonMarkovInference``,
     as a ``lax.while_loop``: it damps the naturals
-    (`gaussx.damped_natural_update`) rather than the mean.
+    (`gaussx_infer.damped_natural_update`) rather than the mean.
 
     Algorithm:
         1. Start from f = μ_f, Λμ_site = floor · μ_f and Λ_site = floor.
@@ -1066,7 +1073,7 @@ def laplace_mode_sites(
             frozen_likelihood, latent, precision_floor
         )
         # (Λμ_site, Λ_site) ← (1 − α) (Λμ_site, Λ_site) + α newton_update(f)
-        information, precision = gx.damped_natural_update(
+        information, precision = gaussx_infer.damped_natural_update(
             current_information,
             current_precision,
             target_information,

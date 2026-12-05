@@ -153,7 +153,7 @@ assert jnp.allclose(estimate, diagonal.sum())
 ### A PSD tag is a promise
 
 ```python
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -176,7 +176,7 @@ wrong = lx.MatrixLinearOperator(hessian, lx.positive_semidefinite_tag)
 
 # ✅ The Gauss–Newton curvature JᵀJ is PSD by construction, and gaussx builds
 #    it matrix-free with the tag already on
-curvature = gaussx.gauss_newton_operator(residuals, x)
+curvature = gaussx_linalg.gauss_newton_operator(residuals, x)
 assert lx.is_positive_semidefinite(curvature)
 assert jnp.all(jnp.linalg.eigvalsh(curvature.as_matrix()) >= 0.0)
 assert jnp.any(jnp.linalg.eigvalsh(hessian) < 0.0)

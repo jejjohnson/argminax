@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -171,7 +171,7 @@ def dual_solve(
         tolerance = max(1e-10, 100.0 * machine_epsilon)
         solver = lx.CG(rtol=tolerance, atol=tolerance, max_steps=1000)
         # Σ_ε⁻¹, structured where Σ_ε is
-        obs_precision = gx.inv(obs_cov)
+        obs_precision = gaussx_linalg.inv(obs_cov)
         preconditioner = lx.TaggedLinearOperator(obs_precision, _PSD)
         options = {"preconditioner": preconditioner}
 

@@ -7,7 +7,7 @@ returns, so sampling, the log-determinant and `argminax.diagnose` work on it.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import lineax as lx
 from jax.flatten_util import ravel_pytree
@@ -44,10 +44,10 @@ def _diagonal(precision: Float[Array, " state"]) -> lx.AbstractLinearOperator:
 def _solve(
     operator: lx.AbstractLinearOperator,
     vector: Float[Array, " state"],
-    solver: gx.AbstractSolveStrategy | None,
+    solver: gaussx_linalg.AbstractSolveStrategy | None,
 ) -> Float[Array, " state"]:
     if solver is None:
-        return gx.solve(operator, vector)
+        return gaussx_linalg.solve(operator, vector)
     return solver.solve(operator, vector)
 
 
@@ -56,7 +56,7 @@ def blr_posterior(
     params: PyTree[Float[Array, "*state"]] | None = None,
     *,
     weight_decay: float | None = None,
-    solver: gx.AbstractSolveStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolveStrategy | None = None,
 ) -> Laplace:
     """Read the Gaussian out of a Bayesian learning rule state, as a `Laplace`.
 
@@ -90,7 +90,7 @@ def blr_posterior(
             Required for an `IVONState` and rejected otherwise.
         solver: The gaussx solve strategy of the returned `Laplace`, also
             used for the solve that gives the mode; ``None`` is
-            `gaussx.DenseSolver`, which picks the solve from the structure of
+            `gaussx_linalg.DenseSolver`, which picks the solve from the structure of
             the precision.
 
     Returns:
@@ -143,7 +143,7 @@ def blr_posterior(
         ...
         ValidationError: an IVONState needs 'params' and 'weight_decay', ...
     """
-    strategy = gx.DenseSolver() if solver is None else solver
+    strategy = gaussx_linalg.DenseSolver() if solver is None else solver
     if isinstance(state, IVONState):
         if params is None or weight_decay is None:
             msg = (
@@ -171,7 +171,7 @@ def blr_posterior(
         return Laplace(mode, operator, strategy)
     if isinstance(state, BLRLowRankState):
         # Λ_θ = diag(d) + U Uᵀ
-        operator = gx.low_rank_plus_diag(
+        operator = gaussx_linalg.low_rank_plus_diag(
             state.diag_precision, state.low_rank_factor, psd=True
         )
         # μ_θ = Λ_θ⁻¹ (Λ_θ μ_θ), by the Woodbury identity
