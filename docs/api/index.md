@@ -15,6 +15,7 @@ The [capability index](capabilities.md) lists every public name on one page, wit
 | Module | Contents |
 |---|---|
 | [Adjoints](adjoint.md) | `KStep`, `OneStep`, `safe_implicit_adjoint`, `to_optimistix_adjoint` |
+| [Bayesian optimisation](bayesopt.md) | `BayesOpt`, `BayesOptState`, `BayesOptResult`, `Surrogate`, `Acquisition`, `expected_improvement`, `probability_of_improvement`, `lower_confidence_bound` |
 | [Bayesian learning rule](blr.md) | `blr_diagonal`, `blr_full_rank`, `blr_low_rank`, `newton`, `ivon`, `blr_posterior`, `BLRDiagonalState`, `BLRFullRankState`, `BLRLowRankState`, `IVONState` |
 | [Curvature](curvature.md) | `Laplace`, `gauss_newton`, `push_forward`, `marginal_variance`, `VarianceEstimate`, `low_rank`, `sample_by_perturbation` |
 | [Diagnostics](diagnose.md) | `averaging_kernel`, `degrees_of_freedom`, `information_content`, `evidence`, `optimize_prior_precision`, `TraceEstimate` |
