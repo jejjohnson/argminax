@@ -8,6 +8,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from _harness import assert_grad_matches_fd
 from scipy.stats import norm
 
 from argminax.bayesopt import (
@@ -108,14 +109,9 @@ def test_expected_improvement_gradient_matches_finite_differences() -> None:
     def total(mean):
         return jnp.sum(expected_improvement(mean, VARIANCE, BEST))
 
-    grad = jax.grad(total)(MEAN)
-    step = 1e-6
-    fd = [
-        (total(MEAN.at[i].add(step)) - total(MEAN.at[i].add(-step))) / (2 * step)
-        for i in range(MEAN.shape[0])
-    ]
+    assert_grad_matches_fd(total, MEAN)
     # ∂EI/∂μ_c = −Φ(γ)
-    np.testing.assert_allclose(grad, fd, rtol=1e-6, atol=1e-10)
+    grad = jax.grad(total)(MEAN)
     np.testing.assert_allclose(
         grad, -norm.cdf((BEST - np.asarray(MEAN)) / np.sqrt(VARIANCE)), rtol=1e-10
     )

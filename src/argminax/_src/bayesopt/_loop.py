@@ -282,10 +282,13 @@ class BayesOpt(eqx.Module):
 
         Returns:
             The state with n + 1 runs; the next `ask` refits on all of them.
+            θ takes the bounds' dtype, and the costs are promoted to the
+            cost's dtype when it is wider.
         """
-        dtype = state.costs.dtype
-        theta = jnp.asarray(theta, dtype)
-        cost = jnp.asarray(cost, dtype)
+        theta = jnp.asarray(theta, state.thetas.dtype)
+        # the cost keeps its own precision: a float64 simulation with float32
+        # bounds promotes the costs rather than losing digits to the bounds
+        cost = jnp.asarray(cost)
         # jnp, not einx: the run axis is empty before the first run, and einx
         # cannot concatenate along an axis of size zero.
         return BayesOptState(
@@ -325,7 +328,12 @@ class BayesOpt(eqx.Module):
             theta = self.ask(state, key=run_key)
             state = self.tell(state, theta, cost_fn(theta))
         best = jnp.argmin(state.costs)
-        history = einx.id("n d, n -> n (d + 1)", state.thetas, state.costs)
+        dtype = jnp.result_type(state.thetas, state.costs)
+        history = einx.id(
+            "n d, n -> n (d + 1)",
+            state.thetas.astype(dtype),
+            state.costs.astype(dtype),
+        )
         return BayesOptResult(
             best_theta=state.thetas[best],
             best_cost=state.costs[best],

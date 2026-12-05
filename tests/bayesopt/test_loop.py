@@ -59,6 +59,21 @@ def test_tell_appends_a_run() -> None:
     np.testing.assert_array_equal(state.costs, [1.5, 0.5])
 
 
+def test_tell_keeps_the_costs_precision_with_narrower_bounds() -> None:
+    lower, upper = LOWER.astype(jnp.float32), UPPER.astype(jnp.float32)
+    loop = BayesOpt(
+        fit=make_fit(lower, upper),
+        acquisition=expected_improvement,
+        bounds=(lower, upper),
+    )
+    # 1e-8 apart: equal in float32, distinct in a float64 simulation's costs
+    state = loop.tell(loop.init(), jnp.array([0.2, 0.3]), np.float64(1.00000002))
+    state = loop.tell(state, jnp.array([0.7, 1.0]), np.float64(1.00000001))
+    assert state.thetas.dtype == jnp.float32
+    assert state.costs.dtype == jnp.float64
+    assert int(jnp.argmin(state.costs)) == 1
+
+
 def test_the_first_runs_are_uniform_draws_in_the_box() -> None:
     loop = _loop(n_initial=3)
     state = loop.init()
