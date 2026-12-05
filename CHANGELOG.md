@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/jejjohnson/argminax/compare/v0.1.0...v0.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** declare the three gaussx packages in place of gaussx ([#117](https://github.com/jejjohnson/argminax/issues/117)) ([09cf65d](https://github.com/jejjohnson/argminax/commit/09cf65d7235a4e3d56fd6c0f6d41cef5c7150abf)), closes [#116](https://github.com/jejjohnson/argminax/issues/116)
+
 ## [0.1.0](https://github.com/jejjohnson/argminax/compare/v0.0.11...v0.1.0) (2026-12-02)
 
 
