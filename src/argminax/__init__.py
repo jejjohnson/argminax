@@ -10,6 +10,7 @@ carry the Gaussian during training. Each public module covers one area:
 | Module | What it gives you |
 |---|---|
 | `argminax.adjoint` | k-step and one-step adjoints for early stopping |
+| `argminax.bayesopt` | Bayesian optimisation of a costly cost over a box |
 | `argminax.blr` | the Bayesian learning rule as optax transforms |
 | `argminax.curvature` | Gauss–Newton curvature and the posterior covariance |
 | `argminax.diagnose` | averaging kernel, degrees of freedom, evidence |
