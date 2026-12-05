@@ -51,7 +51,7 @@ def evidence(
     log det Σ_x = 0; in physical ones pass it as ``prior_cov_logdet``. The
     approximation is exact for a linear forward model and inherits the
     Gauss–Newton curvature's optimism at large residuals. Without a key
-    log det Λ_x∣y is exact (`gaussx.logdet`); with one it is stochastic
+    log det Λ_x∣y is exact (`gaussx_linalg.logdet`); with one it is stochastic
     Lanczos quadrature with a standard error, as in `information_content`.
 
     Args:

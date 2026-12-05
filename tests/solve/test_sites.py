@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import einx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -111,9 +111,9 @@ def _expectation(fn, mean, variance):
     covariance = lx.MatrixLinearOperator(
         variance[None, None], lx.positive_semidefinite_tag
     )
-    state = gx.GaussianState(mean=mean[None], cov=covariance)
-    integrator = gx.GaussHermiteIntegrator(order=_ORDER)
-    expectation = gx.mean_expectation(
+    state = gaussx_infer.GaussianState(mean=mean[None], cov=covariance)
+    integrator = gaussx_infer.GaussHermiteIntegrator(order=_ORDER)
+    expectation = gaussx_infer.mean_expectation(
         lambda latent: jnp.atleast_1d(fn(latent[0])), state, integrator
     )
     return expectation[0]
@@ -127,13 +127,13 @@ def _make_update(method: str, likelihood: str, damping: float = 0.5):
         information, precision = sites
         mean, variance = _posterior(kernel, prior_mean, information, precision)
         # q₋ₙ(fₙ) = q(fₙ) / siteₙ(fₙ)
-        cavity_mean, cavity_variance = gx.cavity_distribution(
+        cavity_mean, cavity_variance = gaussx_infer.cavity_distribution(
             mean, variance, information, precision, precision_floor=_FLOOR
         )
         if method == "ep":
 
             def tilted(m, v, y):
-                return gx.ep_tilted_moments(
+                return gaussx_infer.ep_tilted_moments(
                     lambda latent: log_density(latent, y), m, v, order=_ORDER
                 )
 
@@ -161,10 +161,10 @@ def _make_update(method: str, likelihood: str, damping: float = 0.5):
             mean_gradient, mean_curvature = jax.vmap(moments)(
                 cavity_mean, cavity_variance, observations
             )
-            target_information, target_precision = gx.newton_update(
+            target_information, target_precision = gaussx_infer.newton_update(
                 cavity_mean, mean_gradient, mean_curvature, precision_floor=_FLOOR
             )
-        information, precision = gx.damped_natural_update(
+        information, precision = gaussx_infer.damped_natural_update(
             information, precision, target_information, target_precision, lr=damping
         )
         return information, jnp.maximum(precision, _FLOOR)

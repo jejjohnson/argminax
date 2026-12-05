@@ -8,41 +8,46 @@ own `laplace_mode`, so both read the problems from here.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
 
 
-def counts(n: int, dtype=jnp.float64) -> gx.PoissonLikelihood:
+def counts(n: int, dtype=jnp.float64) -> gaussx_infer.PoissonLikelihood:
     rates = np.exp(np.sin(np.arange(n) / 3.0))
-    return gx.PoissonLikelihood(
+    return gaussx_infer.PoissonLikelihood(
         jnp.asarray(np.random.default_rng(0).poisson(rates), dtype)
     )
 
 
-def gaussian_prior(n: int, scale: float = 1.0, dtype=jnp.float64) -> gx.GaussianMRF:
+def gaussian_prior(
+    n: int, scale: float = 1.0, dtype=jnp.float64
+) -> gaussx_infer.GaussianMRF:
     precision = 2.0 * np.eye(n) - 0.9 * (np.eye(n, k=1) + np.eye(n, k=-1))
     operator = lx.MatrixLinearOperator(
         jnp.asarray(scale * precision, dtype), lx.positive_semidefinite_tag
     )
-    return gx.GaussianMRF(jnp.zeros(n, dtype), operator)
+    return gaussx_infer.GaussianMRF(jnp.zeros(n, dtype), operator)
 
 
-def intrinsic_prior(n: int, tau=10.0) -> gx.IntrinsicGMRF:
+def intrinsic_prior(n: int, tau=10.0) -> gaussx_infer.IntrinsicGMRF:
     times = jnp.arange(n, dtype=jnp.float64)
     null_space = jnp.column_stack([jnp.ones(n), times - times.mean()])
-    return gx.IntrinsicGMRF(jnp.zeros(n), tau, gx.rw2_structure(n), null_space)
+    return gaussx_infer.IntrinsicGMRF(
+        jnp.zeros(n), tau, gaussx_linalg.rw2_structure(n), null_space
+    )
 
 
 PRECISION_CASES = {
     "gaussian": (lambda: gaussian_prior(20), lambda: counts(20), {}),
     "intrinsic-hard": (lambda: intrinsic_prior(20), lambda: counts(20), {}),
     "odd-n-selection": (
-        lambda: gx.IntrinsicGMRF(
+        lambda: gaussx_infer.IntrinsicGMRF(
             jnp.zeros(22),
             10.0,
-            gx.rw2_structure(21),
+            gaussx_linalg.rw2_structure(21),
             jnp.zeros((22, 2))
             .at[:21, 0]
             .set(1.0)
@@ -51,7 +56,7 @@ PRECISION_CASES = {
         ),
         lambda: counts(21),
         {
-            "projector": gx.SparseOperator.from_coo(
+            "projector": gaussx_linalg.SparseOperator.from_coo(
                 np.arange(21), np.arange(21), jnp.ones(21), (21, 22)
             )
         },

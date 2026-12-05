@@ -25,7 +25,9 @@ classifiers = [
 dependencies = [
     "einx>=0.4.3",
     "equinox>=0.13.8",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.8.3",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-sketch",
     "jax>=0.10",
     "jaxlib>=0.10",
     "jaxtyping>=0.3",

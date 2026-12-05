@@ -8,7 +8,7 @@ of #58 tie the result to `argminax.curvature.gauss_newton` and to
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -104,8 +104,8 @@ def test_dense_states_reproduce_optax_bayes(make_state, name) -> None:
 
 def test_low_rank_precision_keeps_its_structure() -> None:
     posterior = blr_posterior(_low_rank_state())
-    assert isinstance(posterior.precision, gx.LowRankUpdate)
-    assert isinstance(posterior.covariance(), gx.LowRankUpdate)
+    assert isinstance(posterior.precision, gaussx_linalg.LowRankUpdate)
+    assert isinstance(posterior.covariance(), gaussx_linalg.LowRankUpdate)
 
 
 def _exact_fit():
@@ -194,7 +194,7 @@ def test_runs_under_jit_and_keeps_float32() -> None:
 
 
 def test_a_solve_strategy_is_used_and_kept() -> None:
-    solver = gx.CGSolver(rtol=1e-12, atol=1e-12)
+    solver = gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12)
     state = _full_rank_state()
     posterior = blr_posterior(state, solver=solver)
     assert posterior.solver is solver

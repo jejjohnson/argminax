@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -158,7 +158,7 @@ def averaging_kernel(
 
     def physical(vector: Float[Array, " state"]) -> Float[Array, " state"]:
         # Λ_x v = Σ_x⁻¹ v
-        prior_precision_vector = gx.solve(prior_cov, vector)
+        prior_precision_vector = gaussx_linalg.solve(prior_cov, vector)
         # Σ_x∣y Λ_x v
         covariance_vector = covariance.mv(prior_precision_vector)
         # J_x̂ v = v − Σ_x∣y Λ_x v
@@ -179,7 +179,7 @@ def degrees_of_freedom(
 
     σᵢ are the singular values of the whitened Jacobian and v⁽ᵉ⁾ ∈ {−1, +1}^D_x
     the e-th of N_ℰ Rademacher probes. Without a key the trace is exact
-    (`gaussx.trace`, which forms the diagonal of J_x̂ by D_x products); with
+    (`gaussx_linalg.trace`, which forms the diagonal of J_x̂ by D_x products); with
     one it is Hutchinson's estimate over the N_ℰ probes from the key, each
     one product with J_x̂ (so one solve), with the standard error of the N_ℰ
     terms. Because dₛ = D_x − tr(Λ_x∣y⁻¹) in whitened coordinates and
@@ -239,7 +239,7 @@ def degrees_of_freedom(
         doi:10.1080/03610919008812866.
     """
     if key is None:
-        return _exact(gx.trace(kernel))
+        return _exact(gaussx_linalg.trace(kernel))
     _require_probes(num_probes)
     structure = kernel.in_structure()
     probe_shape = (num_probes, *structure.shape)
@@ -302,9 +302,9 @@ def _logdet_estimate(
     num_matvecs: int,
     key: PRNGKeyArray | None,
 ) -> TraceEstimate:
-    """log det Λ_x∣y, exact (`gaussx.logdet`) without a key, by SLQ with one."""
+    """log det Λ_x∣y, exact (`gaussx_linalg.logdet`) without a key, by SLQ with one."""
     if key is None:
-        return _exact(gx.logdet(posterior.precision))
+        return _exact(gaussx_linalg.logdet(posterior.precision))
     _require_probes(num_probes)
     return _slq_logdet(
         posterior.precision, num_probes=num_probes, num_matvecs=num_matvecs, key=key
@@ -327,7 +327,7 @@ def information_content(
     𝕀[x; y] is the entropy the measurement removed from the prior, the
     mutual information between state and measurement (Rodgers 2000, ch. 2,
     where it is H); in whitened coordinates (``prior_cov=None``)
-    log det Σ_x = 0. Without a key log det Λ_x∣y is exact (`gaussx.logdet`);
+    log det Σ_x = 0. Without a key log det Λ_x∣y is exact (`gaussx_linalg.logdet`);
     with one it is stochastic Lanczos quadrature over N_ℰ Rademacher probes
     of ``num_matvecs`` Lanczos steps each, from the ``matfree`` extra, with
     the standard error of the N_ℰ terms. log det Σ_x is always exact.
@@ -391,7 +391,7 @@ def information_content(
         posterior, num_probes=num_probes, num_matvecs=num_matvecs, key=key
     )
     # log det Σ_x, which is 0 in whitened coordinates
-    prior_log_det = 0.0 if prior_cov is None else gx.logdet(prior_cov)
+    prior_log_det = 0.0 if prior_cov is None else gaussx_linalg.logdet(prior_cov)
     # log det Λ_x∣y + log det Σ_x
     total_log_det = log_det.value + prior_log_det
     # 𝕀[x; y] = ½ (log det Λ_x∣y + log det Σ_x)

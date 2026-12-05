@@ -13,7 +13,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import einx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -170,7 +170,7 @@ def blr_low_rank(
     prior_mean: Float[Array, " state"] | None = None,
     curvature: Literal["ggn", "identity"] | Curvature = "ggn",
     damping: float = 1e-6,
-    solver: lx.AbstractLinearSolver | gx.AbstractSolveStrategy | None = None,
+    solver: lx.AbstractLinearSolver | gaussx_linalg.AbstractSolveStrategy | None = None,
 ) -> optax.GradientTransformation:
     """The Bayesian learning rule with a low-rank-plus-diagonal precision.
 
@@ -288,8 +288,10 @@ def blr_low_rank(
         vector: Float[Array, " state"],
     ) -> Float[Array, " state"]:
         # (diag(d) + U Uᵀ)⁻¹ v
-        operator = gx.low_rank_plus_diag(diag_precision, low_rank_factor, psd=True)
-        return gx.solve(operator, vector, solver=solver)
+        operator = gaussx_linalg.low_rank_plus_diag(
+            diag_precision, low_rank_factor, psd=True
+        )
+        return gaussx_linalg.solve(operator, vector, solver=solver)
 
     def init_fn(params: Float[Array, " state"]) -> BLRLowRankState:
         require_prior_mean(prior_mean, params.shape)
@@ -343,7 +345,9 @@ def blr_low_rank(
         updates = solve(diag_precision, low_rank_factor, -alpha * joint_grad)
         new_mean = mean + updates
         # Λ_θ μ_θ = d ⊙ μ_θ + U (Uᵀ μ_θ)
-        operator = gx.low_rank_plus_diag(diag_precision, low_rank_factor, psd=True)
+        operator = gaussx_linalg.low_rank_plus_diag(
+            diag_precision, low_rank_factor, psd=True
+        )
         nat_mean = operator.mv(new_mean)
         return updates, BLRLowRankState(
             diag_precision, low_rank_factor, nat_mean, state.count + 1

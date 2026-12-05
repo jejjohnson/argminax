@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float, Int, PyTree
@@ -97,7 +97,7 @@ def blr_diagonal(
         1. Recover the mean μ_θ = (Λ_θ μ_θ) / Λ_θ from the state.
         2. Estimate the curvature: C = g ⊙ g (``"ggn"``) or C = 0
            (``"identity"``, which pins Λ_θ to δ).
-        3. Take one damped step of `gaussx.blr_diag_update` on the log-joint,
+        3. Take one damped step of `gaussx_infer.blr_diag_update` on the log-joint,
            whose gradient is −g − δ (μ_θ − μ₀) and whose Hessian diagonal is
            −(C + δ).
         4. Floor the precision at β and return the change of the mean.
@@ -191,7 +191,7 @@ def blr_diagonal(
         joint_hessian = -(estimate + prior_precision)
         # Λ_θ μ_θ ← (1 − α) Λ_θ μ_θ + α (δ μ₀ − g + C ⊙ μ_θ)
         # Λ_θ ← (1 − α) Λ_θ + α (δ + C)
-        new_nat_mean, new_precision = gx.blr_diag_update(
+        new_nat_mean, new_precision = gaussx_infer.blr_diag_update(
             nat_mean,
             precision,
             joint_grad,

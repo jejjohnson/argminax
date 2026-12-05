@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -76,7 +76,7 @@ def test_both_jacobian_modes_give_the_same_precision(problem, jac, dense) -> Non
 def test_the_dense_threshold_picks_the_path(problem) -> None:
     posterior = gauss_newton(whitened_residuals(problem), problem.x_hat)
     assert isinstance(posterior.precision, lx.MatrixLinearOperator)
-    assert isinstance(posterior.solver, gx.DenseSolver)
+    assert isinstance(posterior.solver, gaussx_linalg.DenseSolver)
 
 
 def test_logdet_precision_is_exact_when_dense(problem) -> None:
@@ -251,7 +251,7 @@ def _gridded_posterior(solver):
 
 
 def test_a_gridded_mode_keeps_its_shape() -> None:
-    cg = gx.LineaxSolver(lx.CG(rtol=1e-12, atol=1e-12))
+    cg = gaussx_linalg.LineaxSolver(lx.CG(rtol=1e-12, atol=1e-12))
     posterior, matrix = _gridded_posterior(cg)
     covariance = posterior.covariance()
     field = jnp.ones((2, 3))
@@ -271,16 +271,25 @@ def test_a_lineax_solver_keeps_the_structure_of_the_precision() -> None:
         lx.DiagonalLinearOperator(jnp.array([2.0, 4.0, 8.0])),
         lx.positive_semidefinite_tag,
     )
-    for solver in (gx.DenseSolver(), gx.LineaxSolver(lx.Cholesky())):
+    for solver in (
+        gaussx_linalg.DenseSolver(),
+        gaussx_linalg.LineaxSolver(lx.Cholesky()),
+    ):
         covariance = Laplace(jnp.zeros(3), diagonal, solver).covariance()
         assert lx.is_positive_semidefinite(covariance)
         # gaussx inverts a diagonal in closed form, without a solve
-        assert jnp.allclose(gx.diag(covariance), jnp.array([0.5, 0.25, 0.125]))
+        assert jnp.allclose(
+            gaussx_linalg.diag(covariance), jnp.array([0.5, 0.25, 0.125])
+        )
 
 
 @pytest.mark.parametrize(
     "solver",
-    [gx.DenseSolver(), gx.LineaxSolver(lx.CG(rtol=1e-8, atol=1e-8)), gx.CGSolver()],
+    [
+        gaussx_linalg.DenseSolver(),
+        gaussx_linalg.LineaxSolver(lx.CG(rtol=1e-8, atol=1e-8)),
+        gaussx_linalg.CGSolver(),
+    ],
 )
 def test_a_tagged_diagonal_is_inverted_in_closed_form(monkeypatch, solver) -> None:
     diagonal = lx.DiagonalLinearOperator(jnp.array([2.0, 4.0, 8.0]))
@@ -292,13 +301,15 @@ def test_a_tagged_diagonal_is_inverted_in_closed_form(monkeypatch, solver) -> No
 
     monkeypatch.setattr(lx.DiagonalLinearOperator, "as_matrix", forbidden)
     assert lx.is_positive_semidefinite(covariance)
-    assert jnp.allclose(gx.diag(covariance), jnp.array([0.5, 0.25, 0.125]))
+    assert jnp.allclose(gaussx_linalg.diag(covariance), jnp.array([0.5, 0.25, 0.125]))
     assert jnp.allclose(covariance.mv(jnp.ones(3)), jnp.array([0.5, 0.25, 0.125]))
 
 
 def test_an_iterative_strategy_solves_per_product(problem) -> None:
     posterior = gauss_newton(whitened_residuals(problem), problem.x_hat)
-    iterative = Laplace(posterior.mode, posterior.precision, gx.CGSolver(1e-12, 1e-12))
+    iterative = Laplace(
+        posterior.mode, posterior.precision, gaussx_linalg.CGSolver(1e-12, 1e-12)
+    )
     covariance = iterative.covariance()
     assert isinstance(covariance, lx.FunctionLinearOperator)
     assert lx.is_positive_semidefinite(covariance)

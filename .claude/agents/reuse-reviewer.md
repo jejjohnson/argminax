@@ -20,9 +20,9 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
 3. Also flag, wherever they appear in the diff:
    - a hand-written solve loop, line search, BFGS or Newton iteration → `optx.minimise` / `optx.least_squares` with an optimistix solver, or argminax's own solvers (`argminax.solve`, Wave 3);
    - `jnp.linalg.solve`, `jnp.linalg.inv`, a hand-rolled CG → lineax (`lx.linear_solve` with `lx.CG`, `lx.Cholesky`, …) or the gaussx solve for the operator;
-   - a dense Gauss–Newton precision `K.T @ ... @ K + ...` → `gaussx.gauss_newton_operator` (matrix-free, PSD-tagged) or `gaussx.gauss_newton_precision`; a Laplace covariance or its diagonal → `argminax.curvature` (Wave 1);
+   - a dense Gauss–Newton precision `K.T @ ... @ K + ...` → `gaussx_linalg.gauss_newton_operator` (matrix-free, PSD-tagged) or `gaussx_linalg.gauss_newton_precision`; a Laplace covariance or its diagonal → `argminax.curvature` (Wave 1);
    - a log-determinant or a trace estimator → gaussx's log-determinants; `matfree` behind the `argminax[matfree]` extra;
-   - one Newton step's algebra → `gaussx.newton_update`;
+   - one Newton step's algebra → `gaussx_infer.newton_update`;
    - an implicit-function-theorem gradient at a converged minimum → `optx.ImplicitAdjoint`;
    - an averaging kernel, degrees of freedom for signal or information content → `argminax.diagnose` (Wave 2);
    - a `Callable[[PyTree, Any], ...]` annotation for a cost or residuals → `Objective`, `Residuals` (`argminax._typing`);

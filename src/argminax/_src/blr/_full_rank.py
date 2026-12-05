@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import einx
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float, Int
@@ -40,7 +40,7 @@ __all__ = [
 
 
 #: A solver for the precision system: a lineax solver or a gaussx strategy.
-type Solver = lx.AbstractLinearSolver | gx.AbstractSolveStrategy
+type Solver = lx.AbstractLinearSolver | gaussx_linalg.AbstractSolveStrategy
 
 
 class BLRFullRankState(NamedTuple):
@@ -72,11 +72,11 @@ def _transform(
 ) -> optax.GradientTransformation:
     """Build the full-rank transform; `blr_full_rank` documents the update.
 
-    The step is written here and not delegated to `gaussx.blr_full_update`
+    The step is written here and not delegated to `gaussx_infer.blr_full_update`
     for two reasons: the curvature needs the mean, which that function solves
     for and does not return, and it always tags the precision positive
     semidefinite, which `newton` cannot promise (``psd=False``). The tests pin
-    the step to `gaussx.blr_full_update` on the log-joint.
+    the step to `gaussx_infer.blr_full_update` on the log-joint.
     """
     optax = require_optax()
     tags = lx.positive_semidefinite_tag if psd else ()
@@ -86,7 +86,7 @@ def _transform(
     ) -> Float[Array, " state"]:
         # μ_θ = Λ_θ⁻¹ (Λ_θ μ_θ)
         operator = lx.MatrixLinearOperator(precision, tags)
-        return gx.solve(operator, nat_mean, solver=solver)
+        return gaussx_linalg.solve(operator, nat_mean, solver=solver)
 
     def init_fn(params: Float[Array, " state"]) -> BLRFullRankState:
         require_prior_mean(prior_mean, params.shape)
@@ -276,7 +276,7 @@ def newton(
     Hessian may be indefinite away from a minimum, so the system is solved
     without assuming it is positive semidefinite. For a solve that runs to a
     tolerance use `argminax.solve.GaussNewtonCG` or an optimistix solver; for
-    one step's algebra, `gaussx.newton_update`.
+    one step's algebra, `gaussx_infer.newton_update`.
 
     Args:
         curvature: A callable ``curvature(mean, grad)`` returning the

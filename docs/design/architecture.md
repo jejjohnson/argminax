@@ -54,7 +54,7 @@ The move changed more than the import path. The table lists every source file of
 
 | optax_bayes file | Held | In argminax |
 | --- | --- | --- |
-| `primitives.py` | `blr_diag_update_step` | `gaussx.blr_diag_update`, called on the log-joint |
+| `primitives.py` | `blr_diag_update_step` | `gaussx_infer.blr_diag_update`, called on the log-joint |
 | `conversions.py` | natural and mean parameters of a diagonal Gaussian | not ported; the states hold natural parameters and the transforms form the mean inline |
 | `hessians.py` | `ggn_diag`, `ggn_outer`, low-rank factors | `_curvature.py`: `resolve_curvature`, `resolve_curvature_factor`, `psd_factor` |
 | `linalg.py`, `_optional.py` | PSD-tagged operators and solves, the lazy gaussx import | dropped; gaussx is a hard dependency and is called directly |
@@ -73,17 +73,17 @@ The transforms use gaussx for every solve, and never invert a precision.
 
 | Operation | gaussx call | Notes |
 | --- | --- | --- |
-| The diagonal step | `gaussx.blr_diag_update(..., convention="precision")` | on the log-joint, with the prior folded into the gradient and the Hessian diagonal |
-| The dense mean $\gvect{\mu}_\theta = \gmat{\Lambda}_\theta^{-1} (\gmat{\Lambda}_\theta \gvect{\mu}_\theta)$ | `gaussx.solve` on a `lineax.MatrixLinearOperator` tagged positive semidefinite | Cholesky; `newton` leaves the tag off, since its Hessian may be indefinite |
-| The low-rank precision $\op{diag}(\vect{d}) + \mat{U} \mat{U}^\top$ | `gaussx.low_rank_plus_diag(d, U, psd=True)` | a low-rank-update operator |
-| The low-rank solve | `gaussx.solve` | the Woodbury identity, $O(D_\theta R^2)$ |
-| The posterior | a `Laplace` with a `gaussx.DenseSolver` strategy | the precision operator keeps its structure and the covariance is never formed |
+| The diagonal step | `gaussx_infer.blr_diag_update(..., convention="precision")` | on the log-joint, with the prior folded into the gradient and the Hessian diagonal |
+| The dense mean $\gvect{\mu}_\theta = \gmat{\Lambda}_\theta^{-1} (\gmat{\Lambda}_\theta \gvect{\mu}_\theta)$ | `gaussx_linalg.solve` on a `lineax.MatrixLinearOperator` tagged positive semidefinite | Cholesky; `newton` leaves the tag off, since its Hessian may be indefinite |
+| The low-rank precision $\op{diag}(\vect{d}) + \mat{U} \mat{U}^\top$ | `gaussx_linalg.low_rank_plus_diag(d, U, psd=True)` | a low-rank-update operator |
+| The low-rank solve | `gaussx_linalg.solve` | the Woodbury identity, $O(D_\theta R^2)$ |
+| The posterior | a `Laplace` with a `gaussx_linalg.DenseSolver` strategy | the precision operator keeps its structure and the covariance is never formed |
 
 Here $\gvect{\mu}_\theta \in \mathbb{R}^{D_\theta}$ is the mean and $\gmat{\Lambda}_\theta$ the $D_\theta \times D_\theta$ precision of the Gaussian over the parameters, $\vect{d} \in \mathbb{R}^{D_\theta}$ a positive diagonal and $\mat{U} \in \mathbb{R}^{D_\theta \times R}$ a factor of rank $R$.
 
-The full-rank step is the one place where the algebra is written in argminax and not delegated. `gaussx.blr_full_update` solves for the mean without returning it, and it always tags the precision positive semidefinite, which `newton` cannot promise. So `_full_rank._transform` writes the two lines itself, and a test pins them to `gaussx.blr_full_update`.
+The full-rank step is the one place where the algebra is written in argminax and not delegated. `gaussx_infer.blr_full_update` solves for the mean without returning it, and it always tags the precision positive semidefinite, which `newton` cannot promise. So `_full_rank._transform` writes the two lines itself, and a test pins them to `gaussx_infer.blr_full_update`.
 
-Every `solver=` argument takes a lineax solver or a gaussx solve strategy such as `gaussx.DenseSolver()` or `gaussx.CGSolver()`.
+Every `solver=` argument takes a lineax solver or a gaussx solve strategy such as `gaussx_linalg.DenseSolver()` or `gaussx_linalg.CGSolver()`.
 
 The other areas lean on gaussx in the same way. The calls below are the ones in the source today.
 

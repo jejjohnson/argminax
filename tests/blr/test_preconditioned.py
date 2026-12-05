@@ -8,7 +8,7 @@ rate a quadratic cost gives it.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -141,7 +141,7 @@ def test_structured_operator_matches_its_dense_matrix() -> None:
     factor = jax.random.normal(jax.random.key(1), (30, 3))
     grads = jax.random.normal(jax.random.key(2), (30,))
     structured = scale_by_preconditioner(
-        gx.low_rank_plus_diag(diagonal, factor, psd=True)
+        gaussx_linalg.low_rank_plus_diag(diagonal, factor, psd=True)
     )
     dense = scale_by_preconditioner(
         _psd_operator(jnp.diag(diagonal) + factor @ factor.T)
@@ -154,7 +154,12 @@ def test_structured_operator_matches_its_dense_matrix() -> None:
 
 @pytest.mark.parametrize(
     "solver",
-    [None, lx.Cholesky(), lx.CG(rtol=1e-12, atol=1e-12), gx.CGSolver(rtol=1e-12)],
+    [
+        None,
+        lx.Cholesky(),
+        lx.CG(rtol=1e-12, atol=1e-12),
+        gaussx_linalg.CGSolver(rtol=1e-12),
+    ],
     ids=["default", "cholesky", "lineax-cg", "gaussx-cg"],
 )
 def test_every_solver_gives_the_same_update(solver) -> None:

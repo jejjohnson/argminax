@@ -6,7 +6,7 @@ with stochastic estimates bounded by their own sampling distribution.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -196,7 +196,7 @@ def test_marginal_variance_and_low_rank_need_a_vector_mode() -> None:
     posterior = Laplace(
         jnp.zeros((2, 3)),
         lx.TaggedLinearOperator(identity, lx.positive_semidefinite_tag),
-        gx.LineaxSolver(lx.CG(rtol=1e-8, atol=1e-8)),
+        gaussx_linalg.LineaxSolver(lx.CG(rtol=1e-8, atol=1e-8)),
     )
     with pytest.raises(ValidationError, match="one-dimensional mode"):
         marginal_variance(posterior)

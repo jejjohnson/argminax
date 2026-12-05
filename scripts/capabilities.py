@@ -73,7 +73,9 @@ UPSTREAM: dict[str, list[str]] = {
     "equinox": ["equinox"],
     "lineax": ["lineax"],
     "optimistix": ["optimistix"],
-    "gaussx": ["gaussx"],
+    "gaussx-sketch": ["gaussx_sketch"],
+    "gaussx-linalg": ["gaussx_linalg"],
+    "gaussx-infer": ["gaussx_infer"],
 }
 UPSTREAM_BLURB: dict[str, str] = {
     "jax": "transformations (jit, vmap, grad, jvp, linearize) and the array type",
@@ -83,9 +85,11 @@ UPSTREAM_BLURB: dict[str, str] = {
         "minimise, least_squares and root_find, the solver and adjoint "
         "protocols argminax extends, and RESULTS"
     ),
-    "gaussx": (
-        "structured operators, solves, log-determinants and one Newton or "
-        "Gauss–Newton step's algebra"
+    "gaussx-sketch": "randomized factorisations of an operator seen through products",
+    "gaussx-linalg": "structured operators, solves and log-determinants",
+    "gaussx-infer": (
+        "one Newton or Gauss–Newton step's algebra, site updates and the "
+        "Laplace result types"
     ),
 }
 

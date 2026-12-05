@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
@@ -52,7 +52,7 @@ def _require_preconditioner(operator: lx.AbstractLinearOperator) -> None:
 def scale_by_preconditioner(
     operator: lx.AbstractLinearOperator,
     *,
-    solver: lx.AbstractLinearSolver | gx.AbstractSolveStrategy | None = None,
+    solver: lx.AbstractLinearSolver | gaussx_linalg.AbstractSolveStrategy | None = None,
 ) -> optax.GradientTransformation:
     """Multiply the gradient by the inverse of a fixed operator.
 
@@ -84,7 +84,7 @@ def scale_by_preconditioner(
             ``lineax.positive_semidefinite_tag``.
         solver: How to solve with P. ``None`` factors a dense
             ``lineax.MatrixLinearOperator`` once by Cholesky and solves any
-            other operator by its structure with ``gaussx.solve``. A lineax
+            other operator by its structure with ``gaussx_linalg.solve``. A lineax
             solver is initialised once on P as it is given, and reused. A
             gaussx solve strategy owns the solve at every step; an iterative
             one should run to a tight tolerance, since a loose solve makes u
@@ -160,7 +160,7 @@ def scale_by_preconditioner(
 
         def solve(vector: Float[Array, " state"]) -> Float[Array, " state"]:
             # u = P⁻¹ g, by the structure of P or by the gaussx strategy
-            return gx.solve(operator, vector, solver=solver)
+            return gaussx_linalg.solve(operator, vector, solver=solver)
 
     def init_fn(params: Float[Array, " state"]) -> optax.EmptyState:
         shape = jnp.shape(params)
@@ -189,7 +189,7 @@ def preconditioned_sgd(
     learning_rate: StepSize,
     operator: lx.AbstractLinearOperator,
     *,
-    solver: lx.AbstractLinearSolver | gx.AbstractSolveStrategy | None = None,
+    solver: lx.AbstractLinearSolver | gaussx_linalg.AbstractSolveStrategy | None = None,
 ) -> optax.GradientTransformation:
     """Gradient descent preconditioned by a fixed operator.
 
@@ -241,8 +241,8 @@ def preconditioned_sgd(
         A structured operator keeps its structure: a diagonal plus a rank-R
         factor is solved by the Woodbury identity, O(D_θ R²) a step.
 
-        >>> import gaussx as gx
-        >>> precision = gx.low_rank_plus_diag(
+        >>> import gaussx_linalg
+        >>> precision = gaussx_linalg.low_rank_plus_diag(
         ...     jnp.full(50, 2.0), jnp.ones((50, 1)), psd=True
         ... )
         >>> optimiser = preconditioned_sgd(0.1, precision)

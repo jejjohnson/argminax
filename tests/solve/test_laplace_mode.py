@@ -15,7 +15,8 @@ from pathlib import Path
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -119,7 +120,7 @@ def test_runs_under_jit_and_vmap_over_datasets() -> None:
     datasets = jnp.asarray(np.random.default_rng(1).poisson(2.0, (4, 6)), jnp.float64)
 
     def fit_one(counts):
-        return laplace_mode(prior, gx.PoissonLikelihood(counts)).mode
+        return laplace_mode(prior, gaussx_infer.PoissonLikelihood(counts)).mode
 
     batched = jax.jit(jax.vmap(fit_one))(datasets)
     looped = jnp.stack([fit_one(counts) for counts in datasets])
@@ -129,7 +130,7 @@ def test_runs_under_jit_and_vmap_over_datasets() -> None:
 def test_result_works_with_gaussx_vb_mean_correction() -> None:
     prior, likelihood = gaussian_prior(VB_SIZE), counts(VB_SIZE)
     ours = laplace_mode(prior, likelihood)
-    corrected = gx.vb_mean_correction(
+    corrected = gaussx_infer.vb_mean_correction(
         ours, prior, likelihood, subspace=jnp.array(VB_SUBSPACE)
     )
     assert _relative(corrected, GAUSSX["vb_mean"]) <= 1e-10
@@ -306,7 +307,9 @@ def test_port_reproduces_pyrox_markov_inference(bits: int) -> None:
         regularised = lx.TaggedLinearOperator(
             prior + lx.DiagonalLinearOperator(1.0 / precision), _PSD
         )
-        return mean + kernel @ gx.solve(regularised, information / precision - mean)
+        return mean + kernel @ gaussx_linalg.solve(
+            regularised, information / precision - mean
+        )
 
     fit = laplace_mode_sites(
         posterior_mean,
@@ -352,7 +355,11 @@ def test_site_mode_gradient_matches_finite_differences() -> None:
             regularised = lx.TaggedLinearOperator(
                 prior + lx.DiagonalLinearOperator(1.0 / precision), _PSD
             )
-            return scale[0] * kernel @ gx.solve(regularised, information / precision)
+            return (
+                scale[0]
+                * kernel
+                @ gaussx_linalg.solve(regularised, information / precision)
+            )
 
         fit = laplace_mode_sites(
             posterior_mean, labels, jnp.zeros(size), max_iter=60, tol=1e-12
@@ -674,7 +681,11 @@ def test_site_gradient_matches_dense() -> None:
             regularised = lx.TaggedLinearOperator(
                 prior + lx.DiagonalLinearOperator(1.0 / precision), _PSD
             )
-            return scale[0] * kernel @ gx.solve(regularised, information / precision)
+            return (
+                scale[0]
+                * kernel
+                @ gaussx_linalg.solve(regularised, information / precision)
+            )
 
         fit = laplace_mode_sites(
             posterior_mean,
@@ -744,14 +755,16 @@ def _fixture_problem(name: str):
     return prior, jnp.asarray(COVARIANCE[f"{name}_mean"]), log_likelihood
 
 
-def _solver(name: str) -> gx.AbstractSolverStrategy:
+def _solver(name: str) -> gaussx_linalg.AbstractSolverStrategy:
     if name == "cg":
-        return gx.CGSolver(**_TIGHT)
+        return gaussx_linalg.CGSolver(**_TIGHT)
     if name == "preconditioned_cg":
         # per-point shifts d = 1/λ read from A = K_XX + diag(d) (gaussx#878)
-        preconditioner = gx.PartialCholeskyPreconditioner(rank=50, shift=None)
-        return gx.CGSolver(preconditioner=preconditioner, **_TIGHT)
-    return gx.BBMMSolver(**_TIGHT)
+        preconditioner = gaussx_linalg.PartialCholeskyPreconditioner(
+            rank=50, shift=None
+        )
+        return gaussx_linalg.CGSolver(preconditioner=preconditioner, **_TIGHT)
+    return gaussx_linalg.BBMMSolver(**_TIGHT)
 
 
 _SOLVERS = ["cg", "preconditioned_cg", "bbmm"]
@@ -794,7 +807,9 @@ def test_solvers_agree_with_dense(name: str, solver: str) -> None:
 
 def test_exact_log_determinant_gives_the_standard_evidence() -> None:
     # CG for the solves, a dense log-determinant: gaussx's standard form
-    solver = gx.compose_solver(gx.CGSolver(**_TIGHT), logdet=gx.DenseLogdet())
+    solver = gaussx_linalg.compose_solver(
+        gaussx_linalg.CGSolver(**_TIGHT), logdet=gaussx_linalg.DenseLogdet()
+    )
     fit = laplace_mode_covariance(
         *_fixture_problem("poisson"), max_iter=50, tol=1e-10, solver=solver
     )
@@ -808,7 +823,7 @@ def test_stochastic_evidence_is_unbiased() -> None:
     """BBMM gives the pseudo-observation form, a stochastic estimate whose mean
     over keys is the dense evidence (the bound is its own standard error)."""
     prior, prior_mean, log_likelihood = _fixture_problem("bernoulli")
-    solver = gx.BBMMSolver(num_probes=16, **_TIGHT)
+    solver = gaussx_linalg.BBMMSolver(num_probes=16, **_TIGHT)
     fit = laplace_mode_covariance(
         prior, prior_mean, log_likelihood, max_iter=50, tol=1e-10, solver=solver
     )
@@ -817,7 +832,7 @@ def test_stochastic_evidence_is_unbiased() -> None:
     log_density = einx.sum("state ->", site_log_densities)
 
     def estimate(key):
-        return gx.site_log_evidence(fit.site_posterior, log_density, key=key)
+        return gaussx_infer.site_log_evidence(fit.site_posterior, log_density, key=key)
 
     keys = jax.random.split(jax.random.key(1), 64)
     estimates = jax.vmap(estimate)(keys)
@@ -843,7 +858,7 @@ def test_variance_and_log_marginal_on_request() -> None:
         log_likelihood,
         max_iter=50,
         tol=1e-10,
-        solver=gx.CGSolver(**_TIGHT),
+        solver=gaussx_linalg.CGSolver(**_TIGHT),
         with_variance=False,
         with_log_marginal=False,
     )
@@ -912,9 +927,9 @@ def test_iterative_solver_never_densifies(solver: str, monkeypatch) -> None:
     monkeypatch.setattr(lx.FunctionLinearOperator, "as_matrix", counted)
     size, spacing = _MATRIX_FREE_SIZE, 0.3
     labels = _bernoulli(_grid_labels(size, spacing))
-    strategy = gx.BBMMSolver(num_probes=4, lanczos_order=10, **_TIGHT)
+    strategy = gaussx_linalg.BBMMSolver(num_probes=4, lanczos_order=10, **_TIGHT)
     if solver == "cg":
-        strategy = gx.CGSolver(num_probes=4, lanczos_order=10, **_TIGHT)
+        strategy = gaussx_linalg.CGSolver(num_probes=4, lanczos_order=10, **_TIGHT)
 
     def fit(params):
         return laplace_mode_covariance(
@@ -938,7 +953,7 @@ def test_iterative_solver_never_densifies(solver: str, monkeypatch) -> None:
 
 
 @pytest.mark.parametrize(("solver", "dense"), [(None, True), ("cg", False)])
-@pytest.mark.filterwarnings("ignore::gaussx._primitives._cholesky.DenseFallbackWarning")
+@pytest.mark.filterwarnings("ignore::gaussx_linalg.DenseFallbackWarning")
 def test_covariance_gradient_forms_no_n_by_n_array(solver, dense: bool) -> None:
     """With an iterative solver and a matrix-free prior the gradient is
     matrix-free (the gap #99 left for the covariance form); the dense solver
@@ -946,7 +961,9 @@ def test_covariance_gradient_forms_no_n_by_n_array(solver, dense: bool) -> None:
     size, spacing = _MATRIX_FREE_SIZE, 0.3
     labels = _bernoulli(_grid_labels(size, spacing))
     weights = jnp.asarray(np.random.default_rng(2).normal(size=size))
-    strategy = None if solver is None else gx.CGSolver(rtol=1e-12, atol=1e-12)
+    strategy = (
+        None if solver is None else gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12)
+    )
 
     def fit(params):
         return laplace_mode_covariance(
@@ -977,8 +994,9 @@ def test_iterative_log_marginal_gradient_matches_dense() -> None:
     """The evidence through CG with an exact log-determinant has the dense
     gradient, and both match central differences."""
     prior, labels, _ = _matern32_problem()
-    iterative = gx.compose_solver(
-        gx.CGSolver(rtol=1e-12, atol=1e-12), logdet=gx.DenseLogdet()
+    iterative = gaussx_linalg.compose_solver(
+        gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12),
+        logdet=gaussx_linalg.DenseLogdet(),
     )
 
     def fit(params, solver):
@@ -1014,7 +1032,7 @@ def test_covariance_float32_stays_finite_with_a_solver(solver) -> None:
     kernel = jnp.exp(-0.5 * distances**2) + jitter
     labels = (jnp.sin(inputs) > 0).astype(dtype)
     prior = lx.MatrixLinearOperator(kernel, _PSD)
-    strategy = None if solver is None else gx.CGSolver(throw=False)
+    strategy = None if solver is None else gaussx_linalg.CGSolver(throw=False)
     fit = laplace_mode_covariance(
         prior, jnp.zeros(200, dtype), _bernoulli(labels), solver=strategy
     )
@@ -1036,7 +1054,7 @@ def test_iterative_solver_runs_under_jit_and_vmap_over_datasets() -> None:
             _bernoulli(targets),
             max_iter=50,
             tol=1e-10,
-            solver=gx.CGSolver(**_TIGHT),
+            solver=gaussx_linalg.CGSolver(**_TIGHT),
             with_variance=False,
         )
         return fit.mode, fit.log_marginal
@@ -1065,7 +1083,7 @@ def test_slow_20k() -> None:
     structure = jax.ShapeDtypeStruct((size,), jnp.float64)
     prior = lx.FunctionLinearOperator(counted, structure, _PSD)
     labels = _bernoulli(_grid_labels(size, spacing))
-    solver = gx.CGSolver(rtol=1e-9, atol=1e-9)
+    solver = gaussx_linalg.CGSolver(rtol=1e-9, atol=1e-9)
 
     @jax.jit
     def fit():
@@ -1106,14 +1124,14 @@ def test_failed_inner_solve_is_not_converged() -> None:
         # log p(y ∣ f) = −½ (f − 1)²
         return -0.5 * (latent - 1.0) ** 2
 
-    one_step = gx.CGSolver(max_steps=1, throw=False)
+    one_step = gaussx_linalg.CGSolver(max_steps=1, throw=False)
     fit = laplace_mode_covariance(prior, jnp.zeros(2), log_likelihood, solver=one_step)
     assert not bool(fit.converged)
     exact = laplace_mode_covariance(prior, jnp.zeros(2), log_likelihood)
     assert bool(exact.converged)
     assert jnp.allclose(exact.mode, jnp.array([0.5, 0.75]), rtol=1e-12)
     # with enough steps the same solver converges to the mode
-    enough = gx.CGSolver(throw=False, **_TIGHT)
+    enough = gaussx_linalg.CGSolver(throw=False, **_TIGHT)
     solved = laplace_mode_covariance(prior, jnp.zeros(2), log_likelihood, solver=enough)
     assert bool(solved.converged)
     assert jnp.allclose(solved.mode, exact.mode, rtol=1e-9)
