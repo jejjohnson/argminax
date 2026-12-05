@@ -81,6 +81,22 @@ def test_negative_round_off_in_the_variance_is_clipped() -> None:
     np.testing.assert_array_equal(got, [0.25])
 
 
+def test_small_cost_units_keep_their_uncertainty() -> None:
+    # σ_c = 1e-13 is real uncertainty for costs of order 1e-14: the forms are
+    # scale-free, so they equal the unit-scale values scaled by 1e-13
+    mean, variance = jnp.array([-1e-14, 0.0]), jnp.array([1e-26, 1e-26])
+    np.testing.assert_allclose(
+        probability_of_improvement(mean, variance, 0.0),
+        norm.cdf([0.1, 0.0]),
+        rtol=1e-12,
+    )
+    np.testing.assert_allclose(
+        expected_improvement(mean, variance, 0.0),
+        1e-13 * _closed_form_ei(np.array([-0.1, 0.0]), np.ones(2), 0.0),
+        rtol=1e-12,
+    )
+
+
 def test_expected_improvement_has_no_cancellation_far_from_the_best() -> None:
     # γ = −30: (c⋆ − μ) Φ(γ) + σ φ(γ) cancels to garbage; σ (γ Φ + φ) stays ≥ 0
     got = expected_improvement(jnp.array([30.0]), jnp.array([1.0]), 0.0)

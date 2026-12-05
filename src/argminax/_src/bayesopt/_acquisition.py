@@ -20,9 +20,6 @@ __all__ = [
     "probability_of_improvement",
 ]
 
-# σ_c below this is treated as zero: the closed forms divide by σ_c.
-_TINY_STD = 1e-12
-
 
 def _standardised_improvement(
     mean: Float[ArrayLike, " M"],
@@ -49,7 +46,9 @@ def _safe_std(variance: Float[ArrayLike, " M"]) -> tuple[Float[Array, " M"], Arr
     gradient in σ_c² is then finite everywhere.
     """
     variance = jnp.asarray(variance)
-    positive = variance > _TINY_STD**2
+    # no absolute floor: the costs are in the caller's units, so σ_c = 1e-13
+    # may be real uncertainty; only σ_c² ≤ 0 (round-off) is treated as zero
+    positive = variance > 0.0
     std = jnp.sqrt(jnp.where(positive, variance, 1.0))
     return jnp.where(positive, std, 0.0), positive
 
