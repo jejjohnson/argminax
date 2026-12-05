@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/jejjohnson/argminax/compare/v0.1.1...v0.1.2) (2026-12-05)
+
+
+### Features
+
+* **bayesopt:** bayesian optimisation behind a surrogate protocol ([#120](https://github.com/jejjohnson/argminax/issues/120)) ([d1f4362](https://github.com/jejjohnson/argminax/commit/d1f4362e9ed9d0d7746c3fed3a396e3a4d75ccdd)), closes [#114](https://github.com/jejjohnson/argminax/issues/114)
+
 ## [0.1.1](https://github.com/jejjohnson/argminax/compare/v0.1.0...v0.1.1) (2026-12-05)
 
 
