@@ -225,6 +225,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 | `argminax.curvature` | `Laplace`, `gauss_newton`, `marginal_variance`, `low_rank`, `push_forward`, `sample_by_perturbation` | The Gaussian $`\mathcal{N}(\hat{\mathbf{x}}, \boldsymbol{\Sigma}_{x \mid y})`$ held by its precision as a PSD-tagged operator, so $`\boldsymbol{\Sigma}_{x \mid y}`$ is never formed |
 | `argminax.diagnose` | `averaging_kernel`, `degrees_of_freedom`, `information_content`, `evidence`, `optimize_prior_precision` | Exact for a small state, stochastic with a standard error for a large one, and always under `jit` and `vmap` |
 | `argminax.adjoint` | `KStep`, `OneStep`, `safe_implicit_adjoint`, `to_optimistix_adjoint` | Optimistix adjoints for a minimiser stopped early, passed as `adjoint=`; `safe_implicit_adjoint` is the implicit adjoint whose linear solve never raises inside a sampler; `to_optimistix_adjoint` maps a pipekit-cycle adjoint spec onto one |
+| `argminax.bayesopt` | `BayesOpt`, `expected_improvement`, `probability_of_improvement`, `lower_confidence_bound`, `Surrogate` | Bayesian optimisation of a costly or gradient-free cost over a box, through any surrogate with `predict(X) → (mean, variance)`; pyrox-gp's `surrogate_fit` gives a GP |
 | `argminax.blr` | `blr_diagonal`, `ivon`, `blr_full_rank`, `blr_low_rank`, `newton`, `preconditioned_sgd`, `scale_by_preconditioner`, `blr_posterior` | The Bayesian learning rule as optax transforms; `blr_posterior` reads any of their states as a `Laplace`, so the diagnostics above apply during training too |
 
 ## 📖 Documentation
@@ -266,8 +267,9 @@ src/argminax/
 ├── diagnose.py
 ├── adjoint.py
 ├── blr.py
+├── bayesopt.py
 ├── exceptions.py
-└── _src/              ← solve/, curvature/, diagnose/, adjoint/, blr/
+└── _src/              ← solve/, curvature/, diagnose/, adjoint/, blr/, bayesopt/
 docs/                  ← MyST guides and notebooks, plus the Zensical API reference
 tests/                 ← one folder per module, against closed forms, SciPy and finite differences
 ```
