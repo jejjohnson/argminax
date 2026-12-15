@@ -51,8 +51,8 @@ In `tests/<module>/test_<name>.py`, with x64 on (from `conftest.py`), using the 
 ## 6. Verify
 
 ```bash
-uv run pytest --no-cov tests/<module>/ src/argminax/_src/<module>/ tests/test_public_api.py tests/test_capabilities.py -v
-uv run poe test-cov
+uv run pytest tests/<module>/ src/argminax/_src/<module>/ tests/test_public_api.py tests/test_capabilities.py -v
+uv run poe test
 ```
 
 then the `pre-pr-check` skill.
