@@ -132,10 +132,10 @@ Most rules here are tests, so CI tells you when one breaks. Read a test's docstr
 | `tests/test_exceptions.py` | The hierarchy: every error is an `ArgminaxError` and its stdlib base |
 | `tests/conftest.py` | Every test runs with `jax_enable_x64` on |
 | `tests/test_harness.py` | The reference harness in `tests/_harness.py`: the linear-Gaussian closed forms agree with each other (Ŝ with the inverse Hessian of J, the evidence with the Laplace identity) to 1e-12, and each helper passes on its exact case and fails on a perturbed one |
-| The `bare-install` job in `ci.yml` | A plain `pip install .` imports argminax without the test group, and `argminax.blr` without optax: a transform then raises `MissingExtraError` naming `argminax[optax]` |
+| The `bare-install` job in `environments.yml` | A plain `pip install .` imports argminax without the test group, and `argminax.blr` without optax: a transform then raises `MissingExtraError` naming `argminax[optax]` |
 | `uv lock --check` in `lint.yml`, and the checks in `release-please.yml` | `uv.lock` matches `pyproject.toml` on every PR; on the release PR, which GitHub runs no workflows for, the lockfile and the tests are checked from the release job and posted as the "release PR checks" check run |
 | `tests/test_build_docs.py` | The two-tool docs pipeline: inventory parsing, anchor repair, link checking, the inventory port and the absolute nav URL in `docs/myst.yml`, the files copied to the site root (`ROOT_FILES`) |
-| `[tool.coverage.report] fail_under = 90` | Coverage of `src/argminax` in every coverage-enabled run (CI, `uv run poe test-cov`) |
+| `[tool.coverage.report] fail_under = 90` | Coverage of `src/argminax` in the unit tier's run in CI |
 | `strict_markers = true` | Only the registered tier markers (`slow`, `integration`) exist |
 | ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on `src/argminax` and `scripts` |
 
@@ -163,12 +163,14 @@ Always run Python tools through `uv run` (never the system Python); `git`, `ls` 
 ```bash
 uv run poe                  # list every task (they live in [tool.poe.tasks] in pyproject.toml)
 uv run poe install          # uv sync --all-groups + pre-commit hooks
-uv run poe test             # every test + doctests, no coverage (fast)
-uv run poe test-cov         # the same with coverage and the 90 % gate (what CI runs)
+uv run poe test             # the unit tier: unmarked tests and doctests, no coverage (the quick loop)
+uv run poe test-docs        # the docs tier: tests that read a README, a page or a notebook
+uv run poe test-extended    # the slow and integration tiers (CI runs them after the merge)
+uv run poe test-all         # every tier
 uv run poe lint             # ruff check .   (entire repo)
 uv run poe format           # ruff format . && ruff check --fix .
 uv run poe typecheck        # ty check src/argminax scripts (what CI runs)
-uv run poe check            # lint + format-check + typecheck + test-cov (everything CI checks)
+uv run poe check            # lint + format-check + typecheck + the unit tier
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe docs             # build both docs halves into public/ and check every link
 uv run poe docs-check       # strict validation of both halves, no themed render
@@ -180,21 +182,30 @@ uv run poe build            # wheel + sdist into dist/
 
 Extra arguments after a task name are passed to its command (`uv run poe test tests/test_exceptions.py -k stdlib`).
 
-`addopts` turns coverage on, and a partial run never reaches the 90 % gate, so pass `--no-cov` when running part of the suite:
+A partial run never reaches the coverage gate; `ci.py` passes `--no-cov` outside CI, and a plain `pytest` does not measure coverage:
 
 ```bash
-uv run pytest --no-cov tests/test_exceptions.py::test_errors_alias_the_closest_stdlib_exception -v
+uv run pytest tests/test_exceptions.py::test_errors_alias_the_closest_stdlib_exception -v
 ```
 
 ### Test tiers
 
-The markers are registered in `pyproject.toml` (`strict_markers = true`):
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
 
-- **Unmarked (fast):** unit tests and doctests, each well under a second.
-- **`@pytest.mark.slow`:** a test over ~1 s (a large sweep, a long fit). For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`).
-- **`@pytest.mark.integration`:** end-to-end workflows, optional dependencies, external tools.
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (a large sweep, a long fit). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** an end-to-end workflow, an optional dependency, or several stack libraries together.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
 
-CI ("Tests", `ci.yml`) runs every tier with coverage on Python 3.12 and 3.13 (`uv run pytest -v`). Select the fast tier with `uv run pytest -m "not slow and not integration"`; when the slow tiers grow, give them a CI job of their own rather than dropping them.
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
+
+Coverage of the unit tier is gated by `fail_under` in `pyproject.toml`. A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here. The bare install is checked by `environments.yml`.
 
 ### Tests that assert on random draws
 

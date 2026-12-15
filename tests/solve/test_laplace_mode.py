@@ -442,6 +442,7 @@ def _mode_functional(floor: float, adjoint=None, dtype=jnp.float64):
 _PARAMS = jnp.array([1.3, 0.8])
 
 
+@pytest.mark.slow
 def test_matrix_free_gradient_matches_dense() -> None:
     functional = _mode_functional(1e-6)
     _, fit = functional(_PARAMS)
@@ -569,6 +570,7 @@ def test_nonconverged_gradient_does_not_raise() -> None:
     assert bool(jnp.all(jnp.isfinite(gradient) | jnp.isnan(gradient)))
 
 
+@pytest.mark.slow
 def test_gradient_in_float32() -> None:
     functional = _mode_functional(1e-6, dtype=jnp.float32)
     params = _PARAMS.astype(jnp.float32)
@@ -990,6 +992,7 @@ def test_covariance_gradient_forms_no_n_by_n_array(solver, dense: bool) -> None:
     assert_grad_matches_fd(functional, params, eps=1e-5, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_iterative_log_marginal_gradient_matches_dense() -> None:
     """The evidence through CG with an exact log-determinant has the dense
     gradient, and both match central differences."""
