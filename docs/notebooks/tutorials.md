@@ -948,6 +948,7 @@ The second puts the two halves of the series side by side: the same problem solv
 **Where it breaks.** Train the mixing scheme on 2000 samples with the default curvature, and the error bars depend on the batch.
 With batches of eight they are sixteen times too narrow, and with all the data at once they are three to eight times too wide.
 With the Gauss–Newton curvature and batches of 128 they are right to about 3%.
+The fix is planned in [argminax#133](https://github.com/jejjohnson/argminax/issues/133).
 
 | # | Tutorial | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- |
@@ -1149,10 +1150,10 @@ Four notebooks carry a ⚒.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
-| 5.3 | Anderson acceleration of a fixed-point loop | no issue yet |
-| 6.2 | a solver for general constraints, and quadratic programs | no issue yet |
-| 6.3 | proximal steps, for costs with a corner | no issue yet |
-| 6.4 | many starts in one batch, which only plumax has today | no issue yet |
+| 5.3 | Anderson acceleration of a fixed-point loop | [argminax#128](https://github.com/jejjohnson/argminax/issues/128) |
+| 6.2 | a solver for general constraints, and quadratic programs | [argminax#130](https://github.com/jejjohnson/argminax/issues/130) |
+| 6.3 | proximal steps, for costs with a corner | [argminax#131](https://github.com/jejjohnson/argminax/issues/131) |
+| 6.4 | many starts in one batch, which only plumax has today | [argminax#132](https://github.com/jejjohnson/argminax/issues/132) |
 
 The robust half of 6.3 and everything else on the page can be written with the code we have.
 The small systems are a few lines each, and start inside their notebooks.
