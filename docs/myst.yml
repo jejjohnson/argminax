@@ -38,8 +38,9 @@ project:
         - file: guide/quickstart.md
         - file: guide/blr.md
         - file: guide/bayesopt.md
-    - title: Examples
+    - title: Tutorials and examples
       children:
+        - file: notebooks/tutorials.md
         - file: notebooks/blr_walkthrough.ipynb
     - title: Mathematical reference
       children:
