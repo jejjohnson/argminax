@@ -31,6 +31,9 @@ Each chapter has an *Under the hood* paragraph, which says which derivatives the
 JAX differentiates the code you wrote.
 optimistix, optax and argminax decide which derivatives to ask for, and what to solve with them.
 
+**What the letters mean.**
+[One table](#opt-symbols) holds the symbols that every chapter shares, with their shapes, and each chapter adds its own before its equations.
+
 **Where the proofs are.**
 The notebooks use an equation, show it working and then break it.
 Only the Bayesian learning rule has its derivation in argminax's mathematical reference so far, and the other chapters link the nearest page in a sister library where there is one.
@@ -139,6 +142,34 @@ Each one is small enough to run in a notebook, and each is here for a different 
 | Lightning | strikes counted along a line | counts, with more zeros than anything else |
 | Ocean mixing | how fast heat moves down through the upper ocean | thousands of noisy samples, a scheme to train, and a model to run only twelve times |
 
+(opt-symbols)=
+## The symbols
+
+These keep one meaning through the whole series.
+A bold small letter is a vector, a bold capital is a matrix, and $D$ counts the entries: $D_x$ unknowns, $D_y$ data, $D_r$ residuals and $D_\theta$ parameters.
+Each chapter defines what it adds before its equations.
+
+| Symbol | Shape | What it is |
+| --- | --- | --- |
+| $\vect{x}$, $\hat{\vect{x}}$ | $(D_x,)$ | the unknowns, and their value at the bottom of the valley |
+| $\vect{x}^{(i)}$ | $(D_x,)$ | the unknowns after $i$ steps of a solver |
+| $\vect{y}$ | $(D_y,)$ | the data |
+| $h(\vect{x})$ | $(D_y,)$ | the data that the model predicts from $\vect{x}$ |
+| $\mathcal{J}(\vect{x})$ | a number | the cost |
+| $\vect{r}(\vect{x})$ | $(D_r,)$ | the residuals, each divided by its standard deviation |
+| $\gmat{\Sigma}_\varepsilon$ | $(D_y, D_y)$ | the covariance of the noise in the data |
+| $\gvect{\mu}_x$, $\gmat{\Sigma}_x$ | $(D_x,)$, $(D_x, D_x)$ | the prior mean and covariance: what you believed before the data |
+| $\gmat{\Sigma}_{x \mid y}$, $\gmat{\Lambda}_{x \mid y}$ | $(D_x, D_x)$ | the covariance after the data, and its inverse, the precision |
+| $\nabla \mathcal{J}$, $\nabla^2 \mathcal{J}$ | $(D_x,)$, $(D_x, D_x)$ | the slope of the cost, and its curvature (the Hessian) |
+| $\mat{J}_r = \partial \vect{r} / \partial \vect{x}$ | $(D_r, D_x)$ | the Jacobian of the residuals |
+| $\mat{H} = \partial h / \partial \vect{x}$ | $(D_y, D_x)$ | the Jacobian of the model |
+| $\gvect{\delta}$, $\alpha$ | $(D_x,)$, a number | a direction to step in, and how far |
+| $\gvect{\theta}$ | $(D_\theta,)$ | parameters: the settings of a problem, or the weights of a model in training |
+| $\mat{I}$ | square | the identity matrix |
+
+$\Vert \cdot \Vert$ is the length of a vector, $\odot$ multiplies entry by entry, $\mathbb{E}$ is an average over random draws, and $\mathcal{N}(\gvect{\mu}, \gmat{\Sigma})$ is a Gaussian with that mean and covariance.
+With a prior in the cost, the residuals hold the data first and the prior after them, so $D_r = D_y + D_x$.
+
 (opt-course)=
 ## The series
 
@@ -198,6 +229,10 @@ A minimum, a least-squares fit, the root of an equation and a loop that settles 
 - write the cost of a measurement, and draw the valley it makes;
 - read a cost as a probability, with the noise and the prior in it;
 - turn a minimum into a root, and a root into a fixed point.
+
+**Symbols.** $\vect{s}$ is where the earthquake happened, $(3,)$ in km, and $t_0$ is when, in seconds, so $\vect{x}$ has four entries.
+$\vect{s}_i$ is the place of station $i$, $(3,)$, $v$ is the speed of the wave, and $\sigma_i$ is the standard deviation of the noise in $y_i$.
+$F$ and $T$ are functions that take $D_x$ numbers and return $D_x$ numbers.
 
 **Key equations**
 - Arrival time: $h_i(\vect{x}) = t_0 + \Vert \vect{s}_i - \vect{s} \Vert / v$, for a station at $\vect{s}_i$, a wave speed $v$ and the unknowns $\vect{x} = (\vect{s}, t_0)$: where and when
@@ -265,6 +300,10 @@ With `custom_vjp` you write the pull, and the push is gone.
 - test an adjoint with two random vectors;
 - write a rule with `custom_jvp` or `custom_vjp`, and say which solvers still work after it.
 
+**Symbols.** $\vect{v}$ is any direction among the unknowns, $(D_x,)$, and $\vect{w}$ is any weighting of the residuals, $(D_r,)$.
+$\mat{J}_1$ and $\mat{J}_2$ are the Jacobians of two steps that run one after the other, and their shapes fit: the columns of $\mat{J}_2$ match the rows of $\mat{J}_1$.
+$\epsilon$ is a small number.
+
 **Key equations**
 - The shapes: $\nabla \mathcal{J} \in \mathbb{R}^{D_x}$, $\mat{J}_r = \partial \vect{r} / \partial \vect{x} \in \mathbb{R}^{D_r \times D_x}$ and $\nabla^2 \mathcal{J} \in \mathbb{R}^{D_x \times D_x}$
 - Push forward (JVP): $\vect{v} \mapsto \mat{J}_r \vect{v}$, one pass for each input direction
@@ -313,6 +352,10 @@ There are five of them, they are often called by each other's names, and they ag
 - multiply by a Hessian without building it;
 - split the true curvature into the part Gauss–Newton keeps and the part it drops;
 - pick a stand-in, and say where it goes wrong.
+
+**Symbols.** $\vect{v}$ is any direction, $(D_x,)$, and $\vect{g} = \nabla \mathcal{J}(\vect{x})$ is the gradient, $(D_x,)$.
+$\mat{B}$ is a running guess of the Hessian, $(D_x, D_x)$.
+$\mat{U}$ holds $K$ directions, $(D_x, K)$, and $\vect{d}$ holds one number for each unknown, $(D_x,)$.
 
 **Key equations**
 - Hessian times a vector: $\nabla^2 \mathcal{J} \vect{v} = \frac{\mathrm{d}}{\mathrm{d} \epsilon} \nabla \mathcal{J}(\vect{x} + \epsilon \vect{v})$ at $\epsilon = 0$, a push through a pull
@@ -380,6 +423,10 @@ The fourth opens the loop itself: what the state holds, how to take one step by 
 - build a new solver from a direction and a step rule;
 - step a solver yourself, and look at its state.
 
+**Symbols.** $\kappa(\cdot)$ is the condition number of a matrix, its largest eigenvalue over its smallest.
+$\beta \ge 0$ is the damping, a number.
+$m(\gvect{\delta})$ is the cost that a bowl fitted at $\vect{x}$ predicts after the step $\gvect{\delta}$, and $\rho$ is a number.
+
 **Key equations**
 - One step: $\vect{x}^{(i+1)} = \vect{x}^{(i)} + \alpha \gvect{\delta}$, with a direction $\gvect{\delta}$ and a distance $\alpha$
 - Down the slope: $\gvect{\delta} = -\nabla \mathcal{J}$, where the steps to converge grow with the condition number $\kappa(\nabla^2 \mathcal{J})$
@@ -428,6 +475,11 @@ The last is practical: which solver to start with, what the tolerances mean, how
 - choose the smaller of two equivalent systems;
 - turn a nonlinear equation into a loop, and say how fast it settles;
 - check a solve before you use its answer.
+
+**Symbols.** $\vect{v}$ is any direction among the unknowns, $(D_x,)$, and $\beta$ and $\kappa$ are the damping and the condition number of [chapter 4](#opt-ch4).
+$\vect{z}$ is the unknown in easier coordinates, $(D_x,)$, and $\vect{d} = \vect{y} - h(\vect{x})$ is data minus prediction, $(D_y,)$.
+$\mat{A}(\vect{x})$ is a matrix that depends on the answer, $(D_x, D_x)$, and $\vect{b}$ is a fixed right-hand side, $(D_x,)$.
+$T$ is one round of a loop, from $D_x$ numbers to $D_x$ numbers, $\lambda$ is an eigenvalue of its Jacobian, and $w_j$ is the weight of the round $j$ steps back.
 
 **Key equations**
 - One iteration of the inner solve: $\vect{v} \mapsto \mat{J}_r^\top (\mat{J}_r \vect{v}) + \beta \vect{v}$, a push and a pull
@@ -479,6 +531,12 @@ The fourth starts from many places, and asks what to do with the different answe
 - read a multiplier as the price of a rule;
 - fit data with outliers, and find the few sources that matter;
 - run many starts together, and compare what they found.
+
+**Symbols.** $\vect{u}$ is the new variable, $(D_x,)$, and the exponential acts on each entry.
+$\mathcal{C}$ is the set of allowed points.
+$c(\vect{x})$ is a rule that returns one number, and $\lambda$ is its price, also a number.
+$f$ and $g$ are the smooth part of the cost and the part with a corner, and in the shrinking $\lambda \ge 0$ is the weight of the corner.
+In the last line $r$ is one residual, and $c > 0$ is the size beyond which it counts as an outlier.
 
 **Key equations**
 - Change the variable: $\vect{x} = e^{\vect{u}}$, then minimise over $\vect{u}$ with no limits
@@ -548,6 +606,11 @@ The third finds the limits, on an earthquake whose valley is not a bowl.
 - get a variance, a draw or a leading direction without the covariance;
 - spot a lopsided valley before you trust a symmetric error bar.
 
+**Symbols.** $\vect{v}_k$ is a vector of random signs, $(D_x,)$, and $K$ is how many of them you draw.
+$\vect{u}_k$ is a direction that the data pinned down, $(D_x,)$.
+$\gvect{\xi}$ is random noise on the residuals, $(D_r,)$.
+$g$ is a change of variable from $\vect{u}$, $(D_x,)$, to $\vect{x}$, with the Jacobian $\mat{J}_g$, $(D_x, D_x)$, and $\gmat{\Sigma}_u$ is the covariance of $\vect{u}$, $(D_x, D_x)$.
+
 **Key equations**
 - The bowl: $\mathcal{J}(\vect{x}) \approx \mathcal{J}(\hat{\vect{x}}) + \frac{1}{2} (\vect{x} - \hat{\vect{x}})^\top \gmat{\Lambda}_{x \mid y} (\vect{x} - \hat{\vect{x}})$
 - The Gaussian in it: $p(\vect{x} \mid \vect{y}) \approx \mathcal{N}(\hat{\vect{x}}, \gmat{\Lambda}_{x \mid y}^{-1})$ with $\gmat{\Lambda}_{x \mid y} = \nabla^2 \mathcal{J}(\hat{\vect{x}}) \approx \mat{J}_r^\top \mat{J}_r$
@@ -592,6 +655,10 @@ It then shows the same answer as a loop: replace each count by a Gaussian stand-
 - write the cost of counts over a smooth field;
 - run Newton's method to its lowest point, and read the error bars there;
 - say what a Gaussian stand-in is, and why its precision changes from place to place.
+
+**Symbols.** $y_i$ is the count in place $i$, and $z_i$ is the logarithm of the count you expect there, so $\vect{z}$ and $\vect{y}$ are both $(D_y,)$.
+$\gvect{\mu}_z$ and $\gmat{\Lambda}_z$ are the prior mean, $(D_y,)$, and the prior precision, $(D_y, D_y)$, of that field.
+$\hat{\vect{z}}$ is the field at the bottom, and $\gmat{\Lambda}_{z \mid y}$ is the precision there, $(D_y, D_y)$.
 
 **Key equations**
 - Counts: $y_i \sim \mathrm{Poisson}(e^{z_i})$, with a smooth field $\vect{z} \sim \mathcal{N}(\gvect{\mu}_z, \gmat{\Lambda}_z^{-1})$
@@ -649,6 +716,10 @@ The second measures the same thing in units of information, and then asks the da
 - read a row of an averaging kernel as a blur;
 - count the degrees of freedom of a retrieval, exactly or from random probes;
 - choose the width of a prior by its evidence.
+
+**Symbols.** $\mat{A}$ is the averaging kernel, $(D_x, D_x)$, and $d_s$ and $\mathcal{I}$ are numbers.
+$\vect{x}$ here is the truth, and $\vert \cdot \vert$ is the determinant of a matrix.
+$p(\vect{y})$ is the probability of the data under the whole model, with the unknowns averaged out.
 
 **Key equations**
 - The averaging kernel: $\mat{A} = \partial \hat{\vect{x}} / \partial \vect{x} = \mat{I} - \gmat{\Sigma}_{x \mid y} \gmat{\Sigma}_x^{-1}$
@@ -713,6 +784,11 @@ The second compares four ways of getting a derivative through a loop: keep every
 - choose between the four ways by memory, by cost and by how well the solver converged;
 - refuse a gradient from a solve that failed.
 
+**Symbols.** $F(\vect{x}, \gvect{\theta})$ is any condition that holds at the answer, and returns $D_x$ numbers.
+$\nabla^2_{\vect{x} \gvect{\theta}} \mathcal{J}$ is the slope's own slope in $\gvect{\theta}$, $(D_x, D_\theta)$.
+$\ell(\hat{\vect{x}})$ is a loss, one number, and $\vect{w}$ is the adjoint, $(D_x,)$.
+$\mat{G}$ is the gain, $(D_x, D_y)$, and $\rho$, between 0 and 1, is the factor by which each round of a loop shrinks the error.
+
 **Key equations**
 - What holds at the bottom: $\nabla_{\vect{x}} \mathcal{J}(\hat{\vect{x}}(\gvect{\theta}); \gvect{\theta}) = \vect{0}$, for every $\gvect{\theta}$
 - Differentiate it: $\partial \hat{\vect{x}} / \partial \gvect{\theta} = -(\nabla^2_{\vect{x} \vect{x}} \mathcal{J})^{-1} \nabla^2_{\vect{x} \gvect{\theta}} \mathcal{J}$
@@ -761,6 +837,10 @@ The third shares one outer problem among many inner ones, so that all the pixels
 - get the outer gradient from one extra solve;
 - tell a cheap outer gradient from a correct one;
 - learn one prior from many small problems.
+
+**Symbols.** $\mathcal{J}(\vect{x}; \gvect{\theta})$ is the inner cost and $L$ is the outer loss, a number each.
+$\nabla^2_{\vect{x} \vect{x}} \mathcal{J}$ is the inner Hessian, $(D_x, D_x)$, and $\nabla^2_{\vect{x} \gvect{\theta}} \mathcal{J}$ is the mixed one of [chapter 10](#opt-ch10), $(D_x, D_\theta)$.
+$k$ is the number of inner steps that are kept, and $p$ counts the pixels.
 
 **Key equations**
 - The inner problem: $\hat{\vect{x}}(\gvect{\theta}) = \mathrm{argmin}_{\vect{x}} \mathcal{J}(\vect{x}; \gvect{\theta})$
@@ -828,6 +908,9 @@ Then the noise is all that is left, and the cost hovers above its lowest value f
 - recognise the floor, and lower it;
 - know when to stop training and solve the whole problem.
 
+**Symbols.** $\ell_n(\gvect{\theta})$ is the cost of sample $n$ out of $N$, a number, and $\mathcal{B}$ is a random batch of $B$ samples.
+$\vect{g}$ is the gradient from the batch, $(D_\theta,)$, and $\gmat{\Sigma}_g$ is the covariance of the gradients of single samples, $(D_\theta, D_\theta)$.
+
 **Key equations**
 - A batch of $B$ from $N$ samples: $\vect{g} = \frac{1}{B} \sum_{n \in \mathcal{B}} \nabla \ell_n(\gvect{\theta})$, which is right on average
 - Its noise: $\mathrm{Cov}[\vect{g}] \approx \gmat{\Sigma}_g / B$, for a covariance $\gmat{\Sigma}_g$ between samples
@@ -871,6 +954,12 @@ The last writes a new part from scratch, one that uses curvature.
 - build Adam, and predict what a change of order does;
 - give each group of parameters its own rule, or none;
 - write your own part, and put it in a chain.
+
+**Symbols.** $\vect{g}$ is the gradient, $(D_\theta,)$, and $\Delta \gvect{\theta}$ is the change it leads to, $(D_\theta,)$.
+$\vect{m}$ stands for the memory of an optimiser, and for momentum and Adam it is a running sum or average of the gradient, $(D_\theta,)$.
+$\vect{c}$ is the running average of its square, $(D_\theta,)$, and $\beta$, $\beta_1$ and $\beta_2$, between 0 and 1, say how long the memory is.
+$\epsilon$ is a small number that stops a division by zero, and $c$ is the longest gradient that clipping lets through.
+$u_1$, $u_2$ and $u_3$ are the parts of a chain, each from $D_\theta$ numbers to $D_\theta$ numbers, and $\mat{P}$ is $(D_\theta, D_\theta)$.
 
 **Key equations**
 - Two functions: $\vect{m} = \mathrm{init}(\gvect{\theta})$ and $(\Delta \gvect{\theta}, \vect{m}) \leftarrow \mathrm{update}(\vect{g}, \vect{m}, \gvect{\theta})$, then $\gvect{\theta} \leftarrow \gvect{\theta} + \Delta \gvect{\theta}$
@@ -933,6 +1022,11 @@ The second puts the two halves of the series side by side: the same problem solv
 - check the error bars against a solve;
 - say when to solve and when to train.
 
+**Symbols.** $q$ is the Gaussian in the memory, with the mean $\gvect{\mu}_\theta$, $(D_\theta,)$, and the precision $\gmat{\Lambda}_\theta$, $(D_\theta, D_\theta)$.
+$p(\gvect{\theta})$ is the prior, with the mean $\gvect{\mu}_0$, $(D_\theta,)$, and the precision $\delta$, which is one number here and not a step.
+$\mathrm{KL}$ measures how far one distribution is from another.
+$\vect{g}$ is the gradient of the cost, $(D_\theta,)$, and $\mat{C}$ is an estimate of its curvature, $(D_\theta, D_\theta)$.
+
 **Key equations**
 - What is minimised: $\mathcal{L}(q) = \mathbb{E}_q[\mathcal{J}(\gvect{\theta})] + \mathrm{KL}[q(\gvect{\theta}) \Vert p(\gvect{\theta})]$, over Gaussians $q = \mathcal{N}(\gvect{\mu}_\theta, \gmat{\Lambda}_\theta^{-1})$
 - The memory of sharpness: $\gmat{\Lambda}_\theta \leftarrow (1 - \alpha) \gmat{\Lambda}_\theta + \alpha (\delta \mat{I} + \mat{C})$, for a prior precision $\delta$ and an estimate $\mat{C}$ of the curvature
@@ -993,6 +1087,10 @@ The second fits a cheap model to the few runs you have, with error bars, and let
 - choose the next run from a prediction and its error bar;
 - tell whether twelve runs were enough.
 
+**Symbols.** $\gvect{\epsilon}$ is a random push, $(D_\theta,)$, and $\sigma$ is its size.
+In the model of the cost, $\mu(\gvect{\theta})$ and $\sigma(\gvect{\theta})$ are its guess at the cost and the error bar on that guess, one number each.
+$a(\gvect{\theta})$ is how much you expect to gain from a run at $\gvect{\theta}$, and $\phi$ and $\Phi$ are the density and the cumulative probability of a standard Gaussian.
+
 **Key equations**
 - A slope from values: $D_\theta + 1$ runs with small steps, against a few runs' worth of work for one pull
 - A slope from noise: $\nabla \mathbb{E}[\mathcal{J}(\gvect{\theta} + \sigma \gvect{\epsilon})] = \frac{1}{\sigma} \mathbb{E}[\mathcal{J}(\gvect{\theta} + \sigma \gvect{\epsilon}) \gvect{\epsilon}]$ with $\gvect{\epsilon} \sim \mathcal{N}(\vect{0}, \mat{I})$, which works even where $\mathcal{J}$ has steps
@@ -1048,6 +1146,8 @@ The error bars are then tested: over many made-up scenes, the truth should fall 
 - run a retrieval over a swath without one bad pixel stopping it;
 - test whether an error bar means what it says.
 
+**Symbols.** $p$ counts the pixels, and $\vect{y}_p$ and $\hat{\vect{x}}_p$ are the data, $(D_y,)$, and the answer, $(D_x,)$, of one of them.
+
 **Key equations**
 - One cost per pixel: $\hat{\vect{x}}_p = \mathrm{argmin}_{\vect{x}} \mathcal{J}(\vect{x}; \vect{y}_p)$, with the prior shared
 - The check: a 90% interval should hold the truth in 90% of the pixels
@@ -1083,8 +1183,13 @@ The strength of the prior comes from data that were held back, and the error bar
 - invert a flow model for a field of unknowns;
 - show which features of the bed the surface can see, and which it can't.
 
+**Symbols.** Three fields run along the glacier, with one value at each of $D_x$ points $s$: the speed of the surface $u$, the thickness of the ice $H$, and the height of the surface, which is $h$ here.
+$A$ says how soft the ice is, $n$ is a fixed power, $\rho$ is the density of ice, and $g$ is gravity.
+$H_0$ is a typical thickness, and $\vect{z}$ is the unknown, $(D_x,)$, with the prior covariance $\gmat{\Sigma}_z$, $(D_x, D_x)$.
+$\vect{y}$ holds the measured speeds and $\sigma$ is their noise.
+
 **Key equations**
-- Speed from thickness: $u = \frac{2 A}{n + 1} (\rho g \vert \partial_s h \vert)^n H^{n+1}$ with $n = 3$, for ice of thickness $H$ with a surface at height $h$ and a stiffness set by $A$
+- Speed from thickness: $u = \frac{2 A}{n + 1} (\rho g \vert \partial_s h \vert)^n H^{n+1}$ with $n = 3$
 - Keep it positive: $H = H_0 e^z$, with a smooth $z$
 - The cost: $\mathcal{J}(\vect{z}) = \frac{1}{2} \Vert (u(\vect{z}) - \vect{y}) / \sigma \Vert^2 + \frac{1}{2} \vect{z}^\top \gmat{\Sigma}_z^{-1} \vect{z}$
 
@@ -1117,6 +1222,9 @@ Then it compares the answers, their error bars and what each one needed from you
 **Objectives.** By the end of the chapter you can:
 - compare methods on equal terms;
 - explain to a colleague which one to use, and why.
+
+**Symbols.** $T$ is the temperature of the water at depth $s$ and time $t$, and $\kappa$ is how fast heat mixes there.
+$\gvect{\theta} = (\theta_0, \theta_1, \theta_2)$ holds the three numbers of the scheme.
 
 **Key equations**
 - A column of water: $\partial_t T = \partial_s (\kappa \partial_s T)$, with a mixing rate $\kappa$
