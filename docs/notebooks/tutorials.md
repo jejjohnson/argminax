@@ -353,7 +353,7 @@ There are five of them, they are often called by each other's names, and they ag
 - split the true curvature into the part Gauss–Newton keeps and the part it drops;
 - pick a stand-in, and say where it goes wrong.
 
-**Symbols.** $\vect{v}$ is any direction, $(D_x,)$, and $\vect{g} = \nabla \mathcal{J}(\vect{x})$ is the gradient, $(D_x,)$.
+**Symbols.** $\vect{v}$ is any direction, $(D_x,)$, and $\vect{g}_y$ is the gradient of the data's part of the cost, without the prior, $(D_x,)$.
 $\mat{B}$ is a running guess of the Hessian, $(D_x, D_x)$.
 $\mat{U}$ holds $K$ directions, $(D_x, K)$, and $\vect{d}$ holds one number for each unknown, $(D_x,)$.
 
@@ -361,8 +361,8 @@ $\mat{U}$ holds $K$ directions, $(D_x, K)$, and $\vect{d}$ holds one number for 
 - Hessian times a vector: $\nabla^2 \mathcal{J} \vect{v} = \frac{\mathrm{d}}{\mathrm{d} \epsilon} \nabla \mathcal{J}(\vect{x} + \epsilon \vect{v})$ at $\epsilon = 0$, a push through a pull
 - What Gauss–Newton drops: $\nabla^2 \mathcal{J} = \mat{J}_r^\top \mat{J}_r + \sum_i r_i \nabla^2 r_i$, where the last sum is dropped
 - Gauss–Newton times a vector: $\mat{J}_r^\top (\mat{J}_r \vect{v})$, one push and one pull
-- Fisher: $\mathbb{E}_{\vect{y}}[\vect{g} \vect{g}^\top]$ for data drawn from the model, which equals $\mat{J}_r^\top \mat{J}_r$ when the noise is Gaussian
-- The squared gradient: $\vect{g} \vect{g}^\top$ for the data you have, which is not the Fisher matrix
+- Fisher: $\mathbb{E}_{\vect{y}}[\vect{g}_y \vect{g}_y^\top]$ for data drawn from the model, which equals $\mat{H}^\top \gmat{\Sigma}_\varepsilon^{-1} \mat{H}$ when the noise is Gaussian; add the prior's $\gmat{\Sigma}_x^{-1}$ to get the whole $\mat{J}_r^\top \mat{J}_r$
+- The squared gradient: $\vect{g}_y \vect{g}_y^\top$ for the data you have, which is not the Fisher matrix
 - A secant pair: $\mat{B} \gvect{\delta} = \nabla \mathcal{J}(\vect{x} + \gvect{\delta}) - \nabla \mathcal{J}(\vect{x})$, the rule behind BFGS
 - Low rank and diagonal: $\mat{U} \mat{U}^\top + \mathrm{diag}(\vect{d})$, which keeps a few directions and the axes
 
@@ -477,7 +477,8 @@ The last is practical: which solver to start with, what the tolerances mean, how
 - check a solve before you use its answer.
 
 **Symbols.** $\vect{v}$ is any direction among the unknowns, $(D_x,)$, and $\beta$ and $\kappa$ are the damping and the condition number of [chapter 4](#opt-ch4).
-$\vect{z}$ is the unknown in easier coordinates, $(D_x,)$, and $\vect{d} = \vect{y} - h(\vect{x})$ is data minus prediction, $(D_y,)$.
+$\vect{z}$ is the unknown in easier coordinates, $(D_x,)$.
+$\mat{H}$ is taken at $\vect{x}^{(i)}$, and $\vect{d}$ is the data minus what the model, made linear there, predicts for the prior mean, $(D_y,)$.
 $\mat{A}(\vect{x})$ is a matrix that depends on the answer, $(D_x, D_x)$, and $\vect{b}$ is a fixed right-hand side, $(D_x,)$.
 $T$ is one round of a loop, from $D_x$ numbers to $D_x$ numbers, $\lambda$ is an eigenvalue of its Jacobian, and $w_j$ is the weight of the round $j$ steps back.
 
@@ -485,7 +486,7 @@ $T$ is one round of a loop, from $D_x$ numbers to $D_x$ numbers, $\lambda$ is an
 - One iteration of the inner solve: $\vect{v} \mapsto \mat{J}_r^\top (\mat{J}_r \vect{v}) + \beta \vect{v}$, a push and a pull
 - Steps of conjugate gradients: about $\sqrt{\kappa}$, for a condition number $\kappa$
 - Easier coordinates: $\vect{x} = \gvect{\mu}_x + \gmat{\Sigma}_x^{1/2} \vect{z}$, after which the prior term is $\frac{1}{2} \Vert \vect{z} \Vert^2$
-- The small side: $\gvect{\delta} = \gmat{\Sigma}_x \mat{H}^\top (\mat{H} \gmat{\Sigma}_x \mat{H}^\top + \gmat{\Sigma}_\varepsilon)^{-1} \vect{d}$, a system of size $D_y$ and not $D_x$, for data minus prediction $\vect{d}$
+- The small side: $\vect{x}^{(i+1)} = \gvect{\mu}_x + \gmat{\Sigma}_x \mat{H}^\top (\mat{H} \gmat{\Sigma}_x \mat{H}^\top + \gmat{\Sigma}_\varepsilon)^{-1} \vect{d}$, a system of size $D_y$ and not $D_x$, with $\vect{d} = \vect{y} - h(\vect{x}^{(i)}) + \mat{H} (\vect{x}^{(i)} - \gvect{\mu}_x)$
 - Picard: freeze the part that depends on the answer, solve, and repeat, $\mat{A}(\vect{x}^{(i)}) \vect{x}^{(i+1)} = \vect{b}$
 - How fast a loop settles: the error shrinks by the largest $\vert \lambda \vert$ of $\partial T / \partial \vect{x}$ at each round
 - Anderson: $\vect{x}^{(i+1)} = \sum_j w_j T(\vect{x}^{(i-j)})$ with $\sum_j w_j = 1$, the mix of past rounds that leaves the least error
