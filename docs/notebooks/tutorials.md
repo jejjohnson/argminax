@@ -1023,10 +1023,11 @@ The second puts the two halves of the series side by side: the same problem solv
 - check the error bars against a solve;
 - say when to solve and when to train.
 
-**Symbols.** $q$ is the Gaussian in the memory, with the mean $\gvect{\mu}_\theta$, $(D_\theta,)$, and the precision $\gmat{\Lambda}_\theta$, $(D_\theta, D_\theta)$.
+**Symbols.** In this chapter $\mathcal{J}(\gvect{\theta})$ is the cost of the data alone, because the prior has terms of its own and must not count twice.
+$q$ is the Gaussian in the memory, with the mean $\gvect{\mu}_\theta$, $(D_\theta,)$, and the precision $\gmat{\Lambda}_\theta$, $(D_\theta, D_\theta)$.
 $p(\gvect{\theta})$ is the prior, with the mean $\gvect{\mu}_0$, $(D_\theta,)$, and the precision $\delta$, which is one number here and not a step.
 $\mathrm{KL}$ measures how far one distribution is from another.
-$\vect{g}$ is the gradient of the cost, $(D_\theta,)$, and $\mat{C}$ is an estimate of its curvature, $(D_\theta, D_\theta)$.
+$\vect{g}$ is the gradient of that cost, $(D_\theta,)$, and $\mat{C}$ is an estimate of its curvature, $(D_\theta, D_\theta)$.
 
 **Key equations**
 - What is minimised: $\mathcal{L}(q) = \mathbb{E}_q[\mathcal{J}(\gvect{\theta})] + \mathrm{KL}[q(\gvect{\theta}) \Vert p(\gvect{\theta})]$, over Gaussians $q = \mathcal{N}(\gvect{\mu}_\theta, \gmat{\Lambda}_\theta^{-1})$
