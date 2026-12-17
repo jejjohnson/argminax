@@ -368,7 +368,7 @@ $\mat{U}$ holds $K$ directions, $(D_x, K)$, and $\vect{d}$ holds one number for 
 
 **Under the hood.** JAX supplies the two products, and lineax wraps them as an operator with a name and a tag.
 argminax's `gauss_newton` returns the curvature in that form.
-In its training rules the option `"ggn"` means the squared gradient $\vect{g} \vect{g}^\top$ and not $\mat{J}_r^\top \mat{J}_r$.
+In its training rules the option `"ggn"` means the squared gradient $\vect{g} \vect{g}^\top$, where $\vect{g}$ is the gradient you pass in, and not $\mat{J}_r^\top \mat{J}_r$.
 
 **Derivations.** argminax: [curvature estimates](../math/bayesian_learning_rule.md). vardax: [posterior covariance](https://jejjohnson.github.io/vardax/posterior-covariance/).
 
