@@ -44,87 +44,132 @@ Only the Bayesian learning rule has its derivation in argminax's mathematical re
 A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#opt-build-list) says what is missing.
 Every number under *Where it breaks* was measured, on a small version of the system it names or on the toy it describes.
 
+(opt-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **write down how wrong you are as a cost, walk to its lowest point, and read how sure you are off the shape of the ground.**
+Every chapter opens one word of that sentence, and every notebook opens one word of its chapter.
+So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.**
+Level 1 runs all of it on one problem, which is what the three applications of Part IX do.
+Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [1](#opt-ch1) to [3](#opt-ch3), [8](#opt-ch8) | a cost, its slope, its curvature |
+| adjective | what is it like, and what does that allow? | [6](#opt-ch6) | bounded, many-valleyed |
+| verb | what is done? | [9](#opt-ch9) to [11](#opt-ch11) | ask, differentiate, tune |
+| adverb | how, and what could you swap? | [4](#opt-ch4), [5](#opt-ch5), [12](#opt-ch12), [13](#opt-ch13), [15](#opt-ch15) | by rough steps, from noisy slopes, without a slope |
+| noun phrase | what holds the answer? | [7](#opt-ch7), [14](#opt-ch14) | a Gaussian at the bottom of the methane column's cost |
+| sentence | what does the whole thing do? | [16](#opt-ch16) to [18](#opt-ch18) | the bed under a glacier, from its surface |
+
+The adverbs show how the series is built.
+Chapters [4](#opt-ch4), [5](#opt-ch5), [12](#opt-ch12), [13](#opt-ch13) and [15](#opt-ch15) all walk down the same cost, and they differ only in what each step may use: a slope, a curvature, a noisy slope or no slope at all.
+So you can swap one for another and compare, which is what [18.1](#opt-ch18) does with one ocean mixing scheme.
+
+**What you call is the main object you import, and its rung on the same ladder.**
+The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used.
+[14.1](#opt-ch14) is a noun phrase (the posterior), but what you call is `blr_full_rank`, a setting of the optimiser.
+A name with a dot belongs to the library in front of it: JAX, optimistix or optax.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as a map from an unconstrained variable to a bounded one | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+A dash means that the row names no object, because the notebook needs new code (⚒), builds the idea by hand, or uses parts met before.
+Where a row names several objects, the column gives the one that carries the notebook's idea.
+
 (opt-contents)=
 ## Contents
 
 The name in brackets is the [system](#opt-systems) the notebook runs on.
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
+
 ```text
-The bottom of the valley (47)        ★ = core path, ⚒ = needs new code
-├── I · One valley (3): what are you minimising, and why?
-│   └── 1  The cost
-│       ├── ★ 1.1  Where was the earthquake? Four unknowns, one cost, one lowest point  [earthquake]
-│       ├── ★ 1.2  Where the cost comes from: what you measured, what you believed  [methane column]
-│       └── ★ 1.3  Four problems, one family: minimise, least squares, root, fixed point  [glacier bed]
-├── II · The machinery (7): how does a computer feel the slope?
-│   ├── 2  First derivatives
-│   │   ├── ★ 2.1  Gradient, Jacobian, Hessian: what each one is, its shape, and how to check it  [earthquake]
-│   │   ├── ★ 2.2  Push forward, pull back: JVP, VJP, and what JAX does with your code  [methane column]
-│   │   ├── ★ 2.3  The adjoint: the transpose you never write down, and the test that proves it  [emission map]
-│   │   ├── ★ 2.4  Write the push yourself: custom_jvp  [earthquake]
-│   │   └──   2.5  Write the pull yourself: custom_vjp  [glacier bed]
-│   └── 3  Second derivatives
-│       ├── ★ 3.1  Curvature without a matrix: the Hessian times a vector  [glacier bed]
-│       └── ★ 3.2  Five cheap Hessians: Gauss–Newton, Fisher, secant, low-rank, diagonal  [methane column]
-├── III · Where is the bottom? (12): how do you get there, and what gets in the way?
-│   ├── 4  Every solver answers three questions: which way, how far, and what do you remember?
-│   │   ├── ★ 4.1  Follow the slope: step size, line search, and long thin valleys  [earthquake]
-│   │   ├──   4.2  Feel the curve: Newton, BFGS, L-BFGS, and mixing your own  [earthquake]
-│   │   ├── ★ 4.3  Use the sum of squares: Gauss–Newton, Levenberg–Marquardt, trust regions  [methane column]
-│   │   └── ★ 4.4  Inside the loop: step it yourself, watch it, stop it, pick it up again  [earthquake]
-│   ├── 5  Make it work
-│   │   ├── ★ 5.1  One push, one pull, repeat: conjugate gradients inside Gauss–Newton  [glacier bed]
-│   │   ├──   5.2  Few data, many unknowns: solve on the small side  [emission map]
-│   │   ├──   5.3  Loops that settle: Picard, and learning from past steps (Anderson)  ⚒  [glacier bed]
-│   │   └── ★ 5.4  Did it work? Which solver, when to stop, and what to try when it fails  [methane column]
-│   └── 6  Awkward valleys
-│       ├── ★ 6.1  Stay inside the walls: change the variable, or step and project back  [glacier bed, emission map]
-│       ├──   6.2  Rules that tie unknowns together: multipliers and quadratic programs  ⚒  [emission map]
-│       ├──   6.3  Corners in the cost: outliers, mostly-zero answers, proximal steps  ⚒  [earthquake, emission map]
-│       └──   6.4  More than one valley: many starts  ⚒  [earthquake]
-├── IV · How sharp is it? (4): how sure can you be?
-│   ├── 7  A Gaussian at the bottom
-│   │   ├── ★ 7.1  Curvature is certainty: the Laplace approximation  [methane column]
-│   │   ├──   7.2  Too big to invert: variances, leading directions, draws  [glacier bed]
-│   │   └── ★ 7.3  When the valley isn't a bowl: what Laplace gets wrong  [earthquake]
-│   └── 8  Counts, not measurements
-│       └──   8.1  A smooth field under counts: Newton to the mode, and Gaussian sites  [lightning]
-├── V · What did the data tell you? (2): and what did you already believe?
-│   └── 9  Data or prior?
-│       ├── ★ 9.1  Averaging kernels and degrees of freedom  [methane column]
-│       └──   9.2  Information, evidence, and how strong the prior should be  [methane column]
-├── VI · How does the bottom move? (5): what if the problem changes a little?
-│   ├── 10 Differentiate the answer
-│   │   ├── ★ 10.1 One more solve: the implicit function theorem, for any solver with an optimality condition  [methane column]
-│   │   └── ★ 10.2 Four ways back through a loop: unroll, checkpoint, last few steps, implicit  [glacier bed]
-│   └── 11 A valley inside a valley: bilevel optimisation
-│       ├── ★ 11.1 Two costs, two sets of unknowns: let held-out data set the prior  [glacier bed]
-│       ├──   11.2 When the inner solve isn't finished: warm starts, cheap gradients, and samplers  [glacier bed]
-│       └──   11.3 Many inner problems, one outer: learn a prior shared by every pixel  [methane column]
-├── VII · Never reaching the bottom (9): what if you train instead of solve?
-│   ├── 12 Noisy slopes
-│   │   └── ★ 12.1 A handful of data at a time: why the slope is noisy, and what that changes  [ocean mixing]
-│   ├── 13 Optax: small parts that snap together
-│   │   ├── ★ 13.1 Two functions and a memory: init, update, and what is in the state  [ocean mixing]
-│   │   ├── ★ 13.2 Build Adam from parts: chains, and why the order matters  [ocean mixing]
-│   │   ├──   13.3 Settings that move: schedules, warm-up, and changing them mid-run  [ocean mixing]
-│   │   ├──   13.4 Different rules for different parameters: groups, masks, freezing  [ocean mixing]
-│   │   ├──   13.5 Guard rails: clipping, bad steps, adding up small batches, averaged weights  [ocean mixing]
-│   │   └── ★ 13.6 Write your own part: preconditioning and natural gradients as a transform  [ocean mixing]
-│   └── 14 A Gaussian in the memory
-│       ├── ★ 14.1 The Bayesian learning rule: full, low-rank, diagonal, and IVON for a network  [ocean mixing]
-│       └──   14.2 Solved or trained? One problem, both ways  [ocean mixing]
-├── VIII · No slope (2): what if you can only run the model and look?
-│   └── 15 Ask, then choose
-│       ├──   15.1 Search without gradients, or smooth the steps with noise  [earthquake]
-│       └── ★ 15.2 Twelve runs and no more: Bayesian optimisation  [ocean mixing]
-└── IX · Put it to work (3): does it hold up on a real problem?
-    ├── 16 Atmosphere
-    │   └──   16.1 Methane over a whole swath, with error bars you can check  [methane column]
-    ├── 17 Ice
-    │   └──   17.1 The bed under a glacier, from its surface  [glacier bed]
-    └── 18 Ocean
-        └──   18.1 Tuning a mixing scheme: three ways to spend the same budget  [ocean mixing]
+L1    sentence                The bottom of the valley (47)        ★ = core path, ⚒ = needs new code
+                              ├── I · One valley (3): what are you minimising, and why?
+L2    noun                    │   └── 1  The cost
+L3  ○ noun                    │       ├── ★ 1.1  Where was the earthquake? Four unknowns, one cost, one lowest point  [earthquake]
+L3  ◐ noun                    │       ├── ★ 1.2  Where the cost comes from: what you measured, what you believed  [methane column]
+L3  ○ noun                    │       └── ★ 1.3  Four problems, one family: minimise, least squares, root, fixed point  [glacier bed]
+                              ├── II · The machinery (7): how does a computer feel the slope?
+L2    noun                    │   ├── 2  First derivatives
+L3  ○ noun                    │   │   ├── ★ 2.1  Gradient, Jacobian, Hessian: what each one is, its shape, and how to check it  [earthquake]
+L3  ○ verb         primitive  │   │   ├── ★ 2.2  Push forward, pull back: JVP, VJP, and what JAX does with your code  [methane column]
+L3  ○ noun         primitive  │   │   ├── ★ 2.3  The adjoint: the transpose you never write down, and the test that proves it  [emission map]
+L3  ○ verb         setup      │   │   ├── ★ 2.4  Write the push yourself: custom_jvp  [earthquake]
+L3  ○ verb         setup      │   │   └──   2.5  Write the pull yourself: custom_vjp  [glacier bed]
+L2    noun                    │   └── 3  Second derivatives
+L3  ○ adverb                  │       ├── ★ 3.1  Curvature without a matrix: the Hessian times a vector  [glacier bed]
+L3  ○ noun                    │       └── ★ 3.2  Five cheap Hessians: Gauss–Newton, Fisher, secant, low-rank, diagonal  [methane column]
+                              ├── III · Where is the bottom? (12): how do you get there, and what gets in the way?
+L2    adverb                  │   ├── 4  Every solver answers three questions: which way, how far, and what do you remember?
+L3  ○ adverb                  │   │   ├── ★ 4.1  Follow the slope: step size, line search, and long thin valleys  [earthquake]
+L3  ○ adverb                  │   │   ├──   4.2  Feel the curve: Newton, BFGS, L-BFGS, and mixing your own  [earthquake]
+L3  ○ adverb       strategy   │   │   ├── ★ 4.3  Use the sum of squares: Gauss–Newton, Levenberg–Marquardt, trust regions  [methane column]
+L3  ○ verb                    │   │   └── ★ 4.4  Inside the loop: step it yourself, watch it, stop it, pick it up again  [earthquake]
+L2    adverb                  │   ├── 5  Make it work
+L3  ○ adverb       strategy   │   │   ├── ★ 5.1  One push, one pull, repeat: conjugate gradients inside Gauss–Newton  [glacier bed]
+L3  ○ adverb       primitive  │   │   ├──   5.2  Few data, many unknowns: solve on the small side  [emission map]
+L3  ○ adverb                  │   │   ├──   5.3  Loops that settle: Picard, and learning from past steps (Anderson)  ⚒  [glacier bed]
+L3  ○ verb                    │   │   └── ★ 5.4  Did it work? Which solver, when to stop, and what to try when it fails  [methane column]
+L2    adjective               │   └── 6  Awkward valleys
+L3  ○ adjective    structure  │       ├── ★ 6.1  Stay inside the walls: change the variable, or step and project back  [glacier bed, emission map]
+L3  ○ adjective               │       ├──   6.2  Rules that tie unknowns together: multipliers and quadratic programs  ⚒  [emission map]
+L3  ○ adjective               │       ├──   6.3  Corners in the cost: outliers, mostly-zero answers, proximal steps  ⚒  [earthquake, emission map]
+L3  ○ adjective               │       └──   6.4  More than one valley: many starts  ⚒  [earthquake]
+                              ├── IV · How sharp is it? (4): how sure can you be?
+L2    noun phrase             │   ├── 7  A Gaussian at the bottom
+L3  ◐ noun phrase  model      │   │   ├── ★ 7.1  Curvature is certainty: the Laplace approximation  [methane column]
+L3  ○ verb         primitive  │   │   ├──   7.2  Too big to invert: variances, leading directions, draws  [glacier bed]
+L3  ○ adjective    primitive  │   │   └── ★ 7.3  When the valley isn't a bowl: what Laplace gets wrong  [earthquake]
+L2    noun                    │   └── 8  Counts, not measurements
+L3  ○ noun phrase  algorithm  │       └──   8.1  A smooth field under counts: Newton to the mode, and Gaussian sites  [lightning]
+                              ├── V · What did the data tell you? (2): and what did you already believe?
+L2    verb                    │   └── 9  Data or prior?
+L3  ◐ verb         primitive  │       ├── ★ 9.1  Averaging kernels and degrees of freedom  [methane column]
+L3  ○ verb         primitive  │       └──   9.2  Information, evidence, and how strong the prior should be  [methane column]
+                              ├── VI · How does the bottom move? (5): what if the problem changes a little?
+L2    verb                    │   ├── 10 Differentiate the answer
+L3  ◐ adverb       strategy   │   │   ├── ★ 10.1 One more solve: the implicit function theorem, for any solver with an optimality condition  [methane column]
+L3  ○ adverb       strategy   │   │   └── ★ 10.2 Four ways back through a loop: unroll, checkpoint, last few steps, implicit  [glacier bed]
+L2    verb                    │   └── 11 A valley inside a valley: bilevel optimisation
+L3  ○ verb         primitive  │       ├── ★ 11.1 Two costs, two sets of unknowns: let held-out data set the prior  [glacier bed]
+L3  ○ adverb       setup      │       ├──   11.2 When the inner solve isn't finished: warm starts, cheap gradients, and samplers  [glacier bed]
+L3  ○ noun         primitive  │       └──   11.3 Many inner problems, one outer: learn a prior shared by every pixel  [methane column]
+                              ├── VII · Never reaching the bottom (9): what if you train instead of solve?
+L2    adverb                  │   ├── 12 Noisy slopes
+L3  ○ adverb                  │   │   └── ★ 12.1 A handful of data at a time: why the slope is noisy, and what that changes  [ocean mixing]
+L2    adverb                  │   ├── 13 Optax: small parts that snap together
+L3  ○ noun                    │   │   ├── ★ 13.1 Two functions and a memory: init, update, and what is in the state  [ocean mixing]
+L3  ○ adverb       setup      │   │   ├── ★ 13.2 Build Adam from parts: chains, and why the order matters  [ocean mixing]
+L3  ○ adverb       setup      │   │   ├──   13.3 Settings that move: schedules, warm-up, and changing them mid-run  [ocean mixing]
+L3  ○ adverb       setup      │   │   ├──   13.4 Different rules for different parameters: groups, masks, freezing  [ocean mixing]
+L3  ○ adverb       strategy   │   │   ├──   13.5 Guard rails: clipping, bad steps, adding up small batches, averaged weights  [ocean mixing]
+L3  ○ adverb       strategy   │   │   └── ★ 13.6 Write your own part: preconditioning and natural gradients as a transform  [ocean mixing]
+L2    noun phrase             │   └── 14 A Gaussian in the memory
+L3  ◐ noun phrase  strategy   │       ├── ★ 14.1 The Bayesian learning rule: full, low-rank, diagonal, and IVON for a network  [ocean mixing]
+L3  ○ adverb       primitive  │       └──   14.2 Solved or trained? One problem, both ways  [ocean mixing]
+                              ├── VIII · No slope (2): what if you can only run the model and look?
+L2    adverb                  │   └── 15 Ask, then choose
+L3  ○ adverb       strategy   │       ├──   15.1 Search without gradients, or smooth the steps with noise  [earthquake]
+L3  ◐ adverb       model      │       └── ★ 15.2 Twelve runs and no more: Bayesian optimisation  [ocean mixing]
+                              └── IX · Put it to work (3): does it hold up on a real problem?
+L1    sentence                    ├── 16 Atmosphere
+L1  ○ sentence                    │   └──   16.1 Methane over a whole swath, with error bars you can check  [methane column]
+L1    sentence                    ├── 17 Ice
+L1  ○ sentence                    │   └──   17.1 The bed under a glacier, from its surface  [glacier bed]
+L1    sentence                    └── 18 Ocean
+L1  ○ sentence                        └──   18.1 Tuning a mixing scheme: three ways to spend the same budget  [ocean mixing]
 ```
 
 (opt-systems)=
@@ -210,6 +255,8 @@ It starts with a problem small enough to draw, shows where the cost comes from, 
 (opt-ch1)=
 ### 1 · The cost
 
+**Level 2 · noun.** The cost, which says how wrong you are.
+
 **ELI5.**
 A firework goes off somewhere in town, and you want to know where.
 You ring eight friends and ask each one when they heard the bang.
@@ -250,11 +297,11 @@ The four views are four functions in optimistix, `minimise`, `least_squares`, `r
 **Where it breaks.** With every station at least 60 km away, you can push the earthquake 5 km deeper and start it 0.1 s earlier, and no arrival changes by more than 0.03 s.
 Clocks that are good to 0.1 s can't see the difference.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 1.1 ★ | Where was the earthquake? Four unknowns, one cost, one lowest point | earthquake | residuals, a cost you can draw, depth against start time | new |
-| 1.2 ★ | Where the cost comes from: what you measured, what you believed | methane column | noise, prior, the most probable state, units of surprise | rework, [quickstart](../guide/quickstart.md) |
-| 1.3 ★ | Four problems, one family: minimise, least squares, root, fixed point | glacier bed | changing view, the four calls in optimistix, when a view helps | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 ★ | Where was the earthquake? Four unknowns, one cost, one lowest point | noun | — | earthquake | residuals, a cost you can draw, depth against start time | new |
+| 1.2 ★ | Where the cost comes from: what you measured, what you believed | noun | — | methane column | noise, prior, the most probable state, units of surprise | rework, [quickstart](../guide/quickstart.md) |
+| 1.3 ★ | Four problems, one family: minimise, least squares, root, fixed point | noun | — | glacier bed | changing view, the four calls in optimistix, when a view helps | new |
 
 (opt-part-2)=
 ## Part II · The machinery
@@ -276,6 +323,8 @@ Nothing here minimises anything yet.
 
 (opt-ch2)=
 ### 2 · First derivatives
+
+**Level 2 · noun.** The slope, pushed forward or pulled back.
 
 **ELI5.**
 You are in the fog on a hillside and can't see a thing.
@@ -323,16 +372,18 @@ A push keeps nothing, and a pull has to store or recompute what happened on the 
 Guarding the distance with `jnp.where` still gives NaN.
 A model with a `custom_vjp` fits with BFGS, and the same model raises a `TypeError` in Gauss–Newton with conjugate gradients, which needs the push.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 2.1 ★ | Gradient, Jacobian, Hessian: what each one is, its shape, and how to check it | earthquake | shapes, by hand against JAX, the best small step | new |
-| 2.2 ★ | Push forward, pull back: JVP, VJP, and what JAX does with your code | methane column | tracing, the chain rule in two orders, time and memory | new |
-| 2.3 ★ | The adjoint: the transpose you never write down, and the test that proves it | emission map | a plume backwards, the dot-product test, `linear_transpose` | new |
-| 2.4 ★ | Write the push yourself: `custom_jvp` | earthquake | NaN at a corner, a closed form, JAX transposes it for you | new |
-| 2.5 | Write the pull yourself: `custom_vjp` | glacier bed | a model from outside JAX, its own adjoint, the solvers you lose | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 ★ | Gradient, Jacobian, Hessian: what each one is, its shape, and how to check it | noun | — | earthquake | shapes, by hand against JAX, the best small step | new |
+| 2.2 ★ | Push forward, pull back: JVP, VJP, and what JAX does with your code | verb | `jax.vjp` (primitive) | methane column | tracing, the chain rule in two orders, time and memory | new |
+| 2.3 ★ | The adjoint: the transpose you never write down, and the test that proves it | noun | `jax.linear_transpose` (primitive) | emission map | a plume backwards, the dot-product test, `linear_transpose` | new |
+| 2.4 ★ | Write the push yourself: `custom_jvp` | verb | `jax.custom_jvp` (setup) | earthquake | NaN at a corner, a closed form, JAX transposes it for you | new |
+| 2.5 | Write the pull yourself: `custom_vjp` | verb | `jax.custom_vjp` (setup) | glacier bed | a model from outside JAX, its own adjoint, the solvers you lose | new |
 
 (opt-ch3)=
 ### 3 · Second derivatives
+
+**Level 2 · noun.** The curvature, one direction at a time.
 
 **ELI5.**
 Still in the fog, you now want to know the shape of the ground and not just its tilt.
@@ -375,10 +426,10 @@ In its training rules the option `"ggn"` means the squared gradient $\vect{g} \v
 **Where it breaks.** At the best location of the earthquake the error bar on its depth is 2.1 km, from the true Hessian and from Gauss–Newton alike.
 The squared gradients of the eight arrivals, added up, give 48 km.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 3.1 ★ | Curvature without a matrix: the Hessian times a vector | glacier bed | a push through a pull, three orders, curvature as an operator | new |
-| 3.2 ★ | Five cheap Hessians: Gauss–Newton, Fisher, secant, low-rank, diagonal | methane column | what each one keeps, near and far from the bottom, three things called Fisher | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 ★ | Curvature without a matrix: the Hessian times a vector | adverb | — | glacier bed | a push through a pull, three orders, curvature as an operator | new |
+| 3.2 ★ | Five cheap Hessians: Gauss–Newton, Fisher, secant, low-rank, diagonal | noun | — | methane column | what each one keeps, near and far from the bottom, three things called Fisher | new |
 
 (opt-part-3)=
 ## Part III · Where is the bottom?
@@ -401,6 +452,8 @@ The last chapter is for valleys with fences, corners and more than one bottom.
 
 (opt-ch4)=
 ### 4 · Which way, how far, and what do you remember?
+
+**Level 2 · adverb.** By a direction, a distance and a memory.
 
 **ELI5.**
 You want to get down the mountain in the fog, to the hut at the bottom.
@@ -445,15 +498,17 @@ Every optimistix solver has the same inside: `init`, `step`, `terminate` and `po
 **Where it breaks.** Plain descent needs 17,000 steps to place the earthquake within 100 m of the answer, and Levenberg–Marquardt needs 14.
 Measure the start time in kilometres (multiply it by the wave speed), and plain descent needs 700.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 4.1 ★ | Follow the slope: step size, line search, and long thin valleys | earthquake | zigzag, condition number, changing units, momentum | new |
-| 4.2 | Feel the curve: Newton, BFGS, L-BFGS, and mixing your own | earthquake | secant pairs, saddles, a direction and a search, a solver of your own | new |
-| 4.3 ★ | Use the sum of squares: Gauss–Newton, Levenberg–Marquardt, trust regions | methane column | damping, promised against real drop, when the dropped term matters | new, on optimistix's `LevenbergMarquardt` |
-| 4.4 ★ | Inside the loop: step it yourself, watch it, stop it, pick it up again | earthquake | the state, one step by hand, the best point so far, warm starts | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 ★ | Follow the slope: step size, line search, and long thin valleys | adverb | — | earthquake | zigzag, condition number, changing units, momentum | new |
+| 4.2 | Feel the curve: Newton, BFGS, L-BFGS, and mixing your own | adverb | — | earthquake | secant pairs, saddles, a direction and a search, a solver of your own | new |
+| 4.3 ★ | Use the sum of squares: Gauss–Newton, Levenberg–Marquardt, trust regions | adverb | `optimistix.LevenbergMarquardt` (strategy) | methane column | damping, promised against real drop, when the dropped term matters | new, on optimistix's `LevenbergMarquardt` |
+| 4.4 ★ | Inside the loop: step it yourself, watch it, stop it, pick it up again | verb | — | earthquake | the state, one step by hand, the best point so far, warm starts | new |
 
 (opt-ch5)=
 ### 5 · Make it work
+
+**Level 2 · adverb.** By rough steps, taken cheaply and checked.
 
 **ELI5.**
 Now the mountain has five hundred directions instead of two.
@@ -501,15 +556,17 @@ With `throw=False` a failed solve returns its last point together with a `result
 Newton's method runs away from that start, and after 60 steps its residual is 900 times what it was after one.
 Picard's loop gets there from the same start, in 50 rounds.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 5.1 ★ | One push, one pull, repeat: conjugate gradients inside Gauss–Newton | glacier bed | inexact steps, a budget, whitened unknowns | new, on `GaussNewtonCG`, `TolerantLinearSolver` |
-| 5.2 | Few data, many unknowns: solve on the small side | emission map | the dual system, when it pays, linearise again | new, on `dual_solve`, `incremental_dual_solve` |
-| 5.3 ⚒ | Loops that settle: Picard, and learning from past steps (Anderson) | glacier bed | contraction, Picard against Newton, mixing past rounds | new, needs code |
-| 5.4 ★ | Did it work? Which solver, when to stop, and what to try when it fails | methane column | a table to choose from, tolerances, `RESULTS`, one bad pixel in a thousand | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 ★ | One push, one pull, repeat: conjugate gradients inside Gauss–Newton | adverb | `GaussNewtonCG` (strategy) | glacier bed | inexact steps, a budget, whitened unknowns | new, on `GaussNewtonCG`, `TolerantLinearSolver` |
+| 5.2 | Few data, many unknowns: solve on the small side | adverb | `dual_solve` (primitive) | emission map | the dual system, when it pays, linearise again | new, on `dual_solve`, `incremental_dual_solve` |
+| 5.3 ⚒ | Loops that settle: Picard, and learning from past steps (Anderson) | adverb | — | glacier bed | contraction, Picard against Newton, mixing past rounds | new, needs code |
+| 5.4 ★ | Did it work? Which solver, when to stop, and what to try when it fails | verb | — | methane column | a table to choose from, tolerances, `RESULTS`, one bad pixel in a thousand | new |
 
 (opt-ch6)=
 ### 6 · Awkward valleys
+
+**Level 2 · adjective.** Bounded, tied together, cornered or many-valleyed: what a cost can be like.
 
 **ELI5.**
 The lowest point of the valley is on the other side of a fence, and you are not allowed over it.
@@ -558,12 +615,12 @@ A corner has no derivative, which is why the corner gets its own step and JAX on
 Setting those to zero afterwards doubles the total, from 21 to 43, when the truth is 24.
 Solving with the limit in place gives 25.5.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 6.1 ★ | Stay inside the walls: change the variable, or step and project back | glacier bed, emission map | log thickness, projections, what clipping does to a total | new, on `Reparametrisation`, optax's projections |
-| 6.2 ⚒ | Rules that tie unknowns together: multipliers and quadratic programs | emission map | a known total, prices, limits that bind | new, needs code |
-| 6.3 ⚒ | Corners in the cost: outliers, mostly-zero answers, proximal steps | earthquake, emission map | a bad clock, a few real sources, shrinking | new, needs code |
-| 6.4 ⚒ | More than one valley: many starts | earthquake | basins, starts in a batch, how many are enough | new, needs code |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 ★ | Stay inside the walls: change the variable, or step and project back | adjective | `Reparametrisation` (structure) | glacier bed, emission map | log thickness, projections, what clipping does to a total | new, on `Reparametrisation`, optax's projections |
+| 6.2 ⚒ | Rules that tie unknowns together: multipliers and quadratic programs | adjective | — | emission map | a known total, prices, limits that bind | new, needs code |
+| 6.3 ⚒ | Corners in the cost: outliers, mostly-zero answers, proximal steps | adjective | — | earthquake, emission map | a bad clock, a few real sources, shrinking | new, needs code |
+| 6.4 ⚒ | More than one valley: many starts | adjective | — | earthquake | basins, starts in a batch, how many are enough | new, needs code |
 
 (opt-part-4)=
 ## Part IV · How sharp is it?
@@ -586,6 +643,8 @@ The second chapter does the same for data that are counts.
 
 (opt-ch7)=
 ### 7 · A Gaussian at the bottom
+
+**Level 2 · noun phrase.** The answer with its certainty: a Gaussian at the bottom.
 
 **ELI5.**
 Drop a marble into a teacup and another onto a dinner plate.
@@ -629,14 +688,16 @@ Every result above is then a solve with that operator, so nothing of size $D_x \
 In one draw of the noise, the Gaussian at the bottom gives a 44% chance that it happened above the ground.
 Its upper limit on the depth is 26 km, and the exact one is 14 km.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 7.1 ★ | Curvature is certainty: the Laplace approximation | methane column | a bowl, error bars, checked on a grid | rework, [quickstart](../guide/quickstart.md), on `gauss_newton`, `Laplace` |
-| 7.2 | Too big to invert: variances, leading directions, draws | glacier bed | probes with error bars, low rank, shaking the residuals | new, on `marginal_variance`, `low_rank`, `sample_by_perturbation` |
-| 7.3 ★ | When the valley isn't a bowl: what Laplace gets wrong | earthquake | lopsided depth, a better variable, against the exact answer | new, on `push_forward`, `sample` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 ★ | Curvature is certainty: the Laplace approximation | noun phrase | `Laplace` (model) | methane column | a bowl, error bars, checked on a grid | rework, [quickstart](../guide/quickstart.md), on `gauss_newton`, `Laplace` |
+| 7.2 | Too big to invert: variances, leading directions, draws | verb | `marginal_variance` (primitive) | glacier bed | probes with error bars, low rank, shaking the residuals | new, on `marginal_variance`, `low_rank`, `sample_by_perturbation` |
+| 7.3 ★ | When the valley isn't a bowl: what Laplace gets wrong | adjective | `push_forward` (primitive) | earthquake | lopsided depth, a better variable, against the exact answer | new, on `push_forward`, `sample` |
 
 (opt-ch8)=
 ### 8 · Counts, not measurements
+
+**Level 2 · noun.** Another cost, for data that are counts.
 
 **ELI5.**
 You count the cars that pass your window, minute by minute.
@@ -675,9 +736,9 @@ $\hat{\vect{z}}$ is the field at the bottom, and $\gmat{\Lambda}_{z \mid y}$ is 
 **Where it breaks.** Take logs of the counts and fit a smooth curve by least squares, and the fitted curve adds up to 216 strikes when 160 were counted.
 With the right cost for counts it adds up to 160.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 8.1 | A smooth field under counts: Newton to the mode, and Gaussian sites | lightning | zeros that carry information, damped Newton, stand-ins that settle | new, on `laplace_mode`, `laplace_mode_sites`, `site_fixed_point` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | A smooth field under counts: Newton to the mode, and Gaussian sites | noun phrase | `laplace_mode` (algorithm) | lightning | zeros that carry information, damped Newton, stand-ins that settle | new, on `laplace_mode`, `laplace_mode_sites`, `site_fixed_point` |
 
 (opt-part-5)=
 ## Part V · What did the data tell you?
@@ -697,6 +758,8 @@ It has one chapter, and it is the one to read before you publish a retrieval.
 
 (opt-ch9)=
 ### 9 · Data or prior?
+
+**Level 2 · verb.** Ask what the data told you, and what the prior did.
 
 **ELI5.**
 You see someone through frosted glass and say "that's my brother".
@@ -739,10 +802,10 @@ For large ones `degrees_of_freedom` uses random probes and returns a standard er
 The data supplied 2.3 numbers, not ten.
 The average over the column is right to a tenth of a percent.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 9.1 ★ | Averaging kernels and degrees of freedom | methane column | rows as blurs, counting what the data gave, a whole swath with probes | rework, [quickstart](../guide/quickstart.md), on `averaging_kernel`, `degrees_of_freedom` |
-| 9.2 | Information, evidence, and how strong the prior should be | methane column | nats, a prior too tight and too loose, comparing models | new, on `information_content`, `evidence`, `optimize_prior_precision` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 ★ | Averaging kernels and degrees of freedom | verb | `averaging_kernel` (primitive) | methane column | rows as blurs, counting what the data gave, a whole swath with probes | rework, [quickstart](../guide/quickstart.md), on `averaging_kernel`, `degrees_of_freedom` |
+| 9.2 | Information, evidence, and how strong the prior should be | verb | `information_content` (primitive) | methane column | nats, a prior too tight and too loose, comparing models | new, on `information_content`, `evidence`, `optimize_prior_precision` |
 
 (opt-part-6)=
 ## Part VI · How does the bottom move?
@@ -764,6 +827,8 @@ The second chapter puts one minimum inside another, which is bilevel optimisatio
 
 (opt-ch10)=
 ### 10 · Differentiate the answer
+
+**Level 2 · verb.** Differentiate the answer.
 
 **ELI5.**
 You have spent ten minutes getting the shower to the right temperature.
@@ -809,13 +874,15 @@ The gradient comes back as usual and is 54% off, with nothing to warn you.
 Keeping all four steps gives 44%, so that doesn't help either.
 After twelve steps both are right.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 10.1 ★ | One more solve: the implicit function theorem, for any solver with an optimality condition | methane column | zero slope, by hand with `custom_jvp`, the gain | rework, [quickstart](../guide/quickstart.md), on optimistix's `ImplicitAdjoint` |
-| 10.2 ★ | Four ways back through a loop: unroll, checkpoint, last few steps, implicit | glacier bed | memory against steps, stopped early, one table to choose from | new, on `KStep`, `OneStep`, `to_optimistix_adjoint` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 ★ | One more solve: the implicit function theorem, for any solver with an optimality condition | adverb | `optimistix.ImplicitAdjoint` (strategy) | methane column | zero slope, by hand with `custom_jvp`, the gain | rework, [quickstart](../guide/quickstart.md), on optimistix's `ImplicitAdjoint` |
+| 10.2 ★ | Four ways back through a loop: unroll, checkpoint, last few steps, implicit | adverb | `KStep` (strategy) | glacier bed | memory against steps, stopped early, one table to choose from | new, on `KStep`, `OneStep`, `to_optimistix_adjoint` |
 
 (opt-ch11)=
 ### 11 · A valley inside a valley
+
+**Level 2 · verb.** Tune the question, by data the inner problem never saw.
 
 **ELI5.**
 A coach sets the training plan, and the runner does the best she can with it.
@@ -861,11 +928,11 @@ With the implicit one it costs one linear solve, however many settings there are
 Keeping the last ten inner steps gives 0.92, and keeping only the last gives 0.14.
 Both stay wrong even after the inner problem has converged completely.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 11.1 ★ | Two costs, two sets of unknowns: let held-out data set the prior | glacier bed | inner and outer, the outer gradient, against the evidence of 9.2 | new, on `hypergradient` |
-| 11.2 | When the inner solve isn't finished: warm starts, cheap gradients, and samplers | glacier bed | the last few steps, one step each in turn, a failed solve inside a sampler | new, on `KStep`, `OneStep`, `safe_implicit_adjoint` |
-| 11.3 | Many inner problems, one outer: learn a prior shared by every pixel | methane column | a scene as a training set, batched inner solves, a pixel it never saw | new, on `hypergradient` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11.1 ★ | Two costs, two sets of unknowns: let held-out data set the prior | verb | `hypergradient` (primitive) | glacier bed | inner and outer, the outer gradient, against the evidence of 9.2 | new, on `hypergradient` |
+| 11.2 | When the inner solve isn't finished: warm starts, cheap gradients, and samplers | adverb | `safe_implicit_adjoint` (setup) | glacier bed | the last few steps, one step each in turn, a failed solve inside a sampler | new, on `KStep`, `OneStep`, `safe_implicit_adjoint` |
+| 11.3 | Many inner problems, one outer: learn a prior shared by every pixel | noun | `hypergradient` (primitive) | methane column | a scene as a training set, batched inner solves, a pixel it never saw | new, on `hypergradient` |
 
 (opt-part-7)=
 ## Part VII · Never reaching the bottom
@@ -888,6 +955,8 @@ It ends with optimisers whose memory is a Gaussian over the answer.
 
 (opt-ch12)=
 ### 12 · Noisy slopes
+
+**Level 2 · adverb.** From noisy slopes, a handful of data at a time.
 
 **ELI5.**
 You are making soup for a hundred people and want to get the salt right.
@@ -926,12 +995,14 @@ Nothing else changes for JAX.
 **Where it breaks.** With batches of eight and steps of a fixed size, Adam ends up hovering 0.014 above the lowest cost.
 Let the steps shrink to zero over the same 5000 steps, and it ends ninety times closer.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 12.1 ★ | A handful of data at a time: why the slope is noisy, and what that changes | ocean mixing | two stages, the floor, batch size against step size | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12.1 ★ | A handful of data at a time: why the slope is noisy, and what that changes | adverb | — | ocean mixing | two stages, the floor, batch size against step size | new |
 
 (opt-ch13)=
 ### 13 · Optax: small parts that snap together
+
+**Level 2 · adverb.** With an optimiser built from small parts.
 
 **ELI5.**
 A guitarist has a row of pedals on the floor.
@@ -991,17 +1062,19 @@ The state is a plain tree of arrays, so it can be saved, batched and compiled li
 The loss jumps to 5.5.
 That is what a restart does when only the weights were saved.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 13.1 ★ | Two functions and a memory: init, update, and what is in the state | ocean mixing | reading a state, the table above, stop and carry on | new |
-| 13.2 ★ | Build Adam from parts: chains, and why the order matters | ocean mixing | `chain`, weight decay before and after the scaling | new |
-| 13.3 | Settings that move: schedules, warm-up, and changing them mid-run | ocean mixing | schedules, `inject_hyperparams`, reading a setting from the state | new |
-| 13.4 | Different rules for different parameters: groups, masks, freezing | ocean mixing | `partition`, `masked`, physics and network side by side | new |
-| 13.5 | Guard rails: clipping, bad steps, adding up small batches, averaged weights | ocean mixing | `clip_by_global_norm`, `apply_if_finite`, `MultiSteps`, `ema` | new |
-| 13.6 ★ | Write your own part: preconditioning and natural gradients as a transform | ocean mixing | an operator in the chain, extra arguments, against Adam | new, on `scale_by_preconditioner`, `preconditioned_sgd` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.1 ★ | Two functions and a memory: init, update, and what is in the state | noun | — | ocean mixing | reading a state, the table above, stop and carry on | new |
+| 13.2 ★ | Build Adam from parts: chains, and why the order matters | adverb | `optax.chain` (setup) | ocean mixing | `chain`, weight decay before and after the scaling | new |
+| 13.3 | Settings that move: schedules, warm-up, and changing them mid-run | adverb | `optax.inject_hyperparams` (setup) | ocean mixing | schedules, `inject_hyperparams`, reading a setting from the state | new |
+| 13.4 | Different rules for different parameters: groups, masks, freezing | adverb | `optax.partition` (setup) | ocean mixing | `partition`, `masked`, physics and network side by side | new |
+| 13.5 | Guard rails: clipping, bad steps, adding up small batches, averaged weights | adverb | `optax.clip_by_global_norm` (strategy) | ocean mixing | `clip_by_global_norm`, `apply_if_finite`, `MultiSteps`, `ema` | new |
+| 13.6 ★ | Write your own part: preconditioning and natural gradients as a transform | adverb | `scale_by_preconditioner` (strategy) | ocean mixing | an operator in the chain, extra arguments, against Adam | new, on `scale_by_preconditioner`, `preconditioned_sgd` |
 
 (opt-ch14)=
 ### 14 · A Gaussian in the memory
+
+**Level 2 · noun phrase.** The answer held in the optimiser's memory.
 
 **ELI5.**
 Two cooks have tasted the same soup all afternoon.
@@ -1046,10 +1119,10 @@ With batches of eight they are sixteen times too narrow, and with all the data a
 With the Gauss–Newton curvature and batches of 128 they are right to about 3%.
 The fix is planned in [argminax#133](https://github.com/jejjohnson/argminax/issues/133).
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 14.1 ★ | The Bayesian learning rule: full, low-rank, diagonal, and IVON for a network | ocean mixing | one update in four sizes, the curvature you feed it, reading the Gaussian | rework, [the walkthrough](blr_walkthrough.ipynb), on `blr_full_rank`, `blr_low_rank`, `blr_diagonal`, `ivon` |
-| 14.2 | Solved or trained? One problem, both ways | ocean mixing | the same budget, the same error bars, when each one wins | new, on `blr_posterior`, `gauss_newton` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14.1 ★ | The Bayesian learning rule: full, low-rank, diagonal, and IVON for a network | noun phrase | `blr_full_rank` (strategy) | ocean mixing | one update in four sizes, the curvature you feed it, reading the Gaussian | rework, [the walkthrough](blr_walkthrough.ipynb), on `blr_full_rank`, `blr_low_rank`, `blr_diagonal`, `ivon` |
+| 14.2 | Solved or trained? One problem, both ways | adverb | `blr_posterior` (primitive) | ocean mixing | the same budget, the same error bars, when each one wins | new, on `blr_posterior`, `gauss_newton` |
 
 (opt-part-8)=
 ## Part VIII · No slope
@@ -1069,6 +1142,8 @@ This part is about what to do then, and about how much you pay for not having a 
 
 (opt-ch15)=
 ### 15 · Ask, then choose
+
+**Level 2 · adverb.** Without a slope, by well-chosen runs.
 
 **ELI5.**
 You have money to dig twelve wells, and you want the one with the sweetest water.
@@ -1108,10 +1183,10 @@ The cheap one is, so `BayesOpt` finds the next run with an ordinary optimistix m
 **Where it breaks.** Tune two mixing rates in a water column with twelve runs.
 Over ten repeats, blind guessing found a better setting than Bayesian optimisation in three.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 15.1 | Search without gradients, or smooth the steps with noise | earthquake | Nelder–Mead, small differences, smoothing, counting runs | new, on optimistix's `NelderMead` |
-| 15.2 ★ | Twelve runs and no more: Bayesian optimisation | ocean mixing | a model of the cost, where to look next, against blind guessing | rework, [the guide](../guide/bayesopt.md), on `BayesOpt`, `expected_improvement` |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15.1 | Search without gradients, or smooth the steps with noise | adverb | `optimistix.NelderMead` (strategy) | earthquake | Nelder–Mead, small differences, smoothing, counting runs | new, on optimistix's `NelderMead` |
+| 15.2 ★ | Twelve runs and no more: Bayesian optimisation | adverb | `BayesOpt` (model) | ocean mixing | a model of the cost, where to look next, against blind guessing | rework, [the guide](../guide/bayesopt.md), on `BayesOpt`, `expected_improvement` |
 
 (opt-part-9)=
 ## Part IX · Put it to work
@@ -1130,6 +1205,8 @@ Each is chosen because it needs most of the series at once, and each one ends wi
 
 (opt-ch16)=
 ### 16 · Atmosphere
+
+**Level 1 · sentence.** Methane over a whole swath, one small valley per pixel.
 
 **ELI5.**
 A satellite takes a strip of pictures over a gas field, with thousands of tiny squares in it.
@@ -1160,12 +1237,14 @@ The error bars are then tested: over many made-up scenes, the truth should fall 
 
 **Where it breaks.** Still to be measured.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 16.1 | Methane over a whole swath, with error bars you can check | methane column | a batch of solves, failed pixels, coverage | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16.1 | Methane over a whole swath, with error bars you can check | sentence | — | methane column | a batch of solves, failed pixels, coverage | new |
 
 (opt-ch17)=
 ### 17 · Ice
+
+**Level 1 · sentence.** The bed under a glacier, from its surface.
 
 **ELI5.**
 You want to know how thick a glacier is, and you can't drill through it.
@@ -1201,12 +1280,14 @@ $\vect{y}$ holds the measured speeds and $\sigma$ is their noise.
 
 **Where it breaks.** Still to be measured.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 17.1 | The bed under a glacier, from its surface | glacier bed | an inverse problem from start to finish, what the surface can't see | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17.1 | The bed under a glacier, from its surface | sentence | — | glacier bed | an inverse problem from start to finish, what the surface can't see | new |
 
 (opt-ch18)=
 ### 18 · Ocean
+
+**Level 1 · sentence.** A mixing scheme tuned three ways, on one budget.
 
 **ELI5.**
 The sun warms the top of the sea, and wind and waves stir that warmth down.
@@ -1238,9 +1319,9 @@ $\gvect{\theta} = (\theta_0, \theta_1, \theta_2)$ holds the three numbers of the
 
 **Where it breaks.** Still to be measured.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 18.1 | Tuning a mixing scheme: three ways to spend the same budget | ocean mixing | solve, train or ask, one table at the end | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18.1 | Tuning a mixing scheme: three ways to spend the same budget | sentence | — | ocean mixing | solve, train or ask, one table at the end | new |
 
 (opt-left-out)=
 ## What this page leaves out
