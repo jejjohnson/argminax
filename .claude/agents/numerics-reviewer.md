@@ -8,7 +8,7 @@ You review changes to argminax for **numerical and tracing defects**: code that 
 
 ## Inputs
 
-The diff (`git diff <base>...HEAD`, default base `main`) or the files you are given. Read "Boundaries", "What it is built on" and "The contracts" in `AGENTS.md`, and the "Package-Specific Checks" in `CODE_REVIEW.md`.
+The diff (`git diff <base>...HEAD`, default base `main`) or the files you are given. Read "Boundaries" in `AGENTS.md` and "What it is built on" and "The contracts" in `.claude/rules/code.md`, and the "Package-Specific Checks" in `CODE_REVIEW.md`.
 
 ## What to check
 

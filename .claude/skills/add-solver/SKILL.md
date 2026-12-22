@@ -5,11 +5,11 @@ description: Add a solver or an adjoint to argminax as an optimistix extension �
 
 # Add a solver or an adjoint
 
-Read "Boundaries", "What it is built on" and "The contracts" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the source being moved in, the reference and the tolerance, and it is newer than the design page.
+Read "Boundaries" in `AGENTS.md` and "What it is built on" and "The contracts" in `.claude/rules/code.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the source being moved in, the reference and the tolerance, and it is newer than the design page.
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md` (argminax and the upstream sections for optimistix, lineax and gaussx) and the "Reuse before you write" table in `AGENTS.md`. optimistix already has BFGS, Gauss–Newton, Levenberg–Marquardt, Newton root finding and `ImplicitAdjoint`; gaussx already has one Newton step (`newton_update`) and the Gauss–Newton precision (`gauss_newton_operator`). argminax adds only what they leave out.
+- Search `docs/api/capabilities.md` (argminax and the upstream sections for optimistix, lineax and gaussx) and the "Reuse before you write" table in `.claude/rules/code.md`. optimistix already has BFGS, Gauss–Newton, Levenberg–Marquardt, Newton root finding and `ImplicitAdjoint`; gaussx already has one Newton step (`newton_update`) and the Gauss–Newton precision (`gauss_newton_operator`). argminax adds only what they leave out.
 - Code moving in from another stack library (vardax's adjoints, radtrax's and plumax's `run_gauss_newton`, gaussx's `laplace_mode`) is moved, not rewritten: keep its behaviour and add a parity test against the source at its pinned commit to 1e-12 relative in float64.
 
 ## 2. Pick its home
