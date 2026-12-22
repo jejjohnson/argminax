@@ -5,11 +5,11 @@ description: Add a curvature operator or a retrieval diagnostic to argminax — 
 
 # Add a curvature operator or a diagnostic
 
-Read "Boundaries", "What it is built on" and "The contracts" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the source being moved in, the closed form and the tolerance, and it is newer than the design page.
+Read "Boundaries" in `AGENTS.md` and "What it is built on" and "The contracts" in `.claude/rules/code.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the source being moved in, the closed form and the tolerance, and it is newer than the design page.
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md` (argminax and the upstream sections for lineax and gaussx) and the "Reuse before you write" table in `AGENTS.md`. gaussx already has the Gauss–Newton precision (`gauss_newton_operator`, `gauss_newton_precision`), structured solves and log-determinants (`logdet`, `SLQLogdet`, …); argminax builds the covariance at the minimum and what it says on top of them.
+- Search `docs/api/capabilities.md` (argminax and the upstream sections for lineax and gaussx) and the "Reuse before you write" table in `.claude/rules/code.md`. gaussx already has the Gauss–Newton precision (`gauss_newton_operator`, `gauss_newton_precision`), structured solves and log-determinants (`logdet`, `SLQLogdet`, …); argminax builds the covariance at the minimum and what it says on top of them.
 - Code moving in from another stack library (vardax's `GaussNewtonHessian` and `LaplaceCovariance`, radtrax's `var3d/diagnostics.py`, plumax's `PosteriorCovariance`) is moved, not rewritten: keep its behaviour and add a parity test against the source at its pinned commit to 1e-12 relative in float64.
 
 ## 2. Pick its home

@@ -1,6 +1,6 @@
 ---
 name: reuse-reviewer
-description: Read-only reviewer that checks a diff for re-implemented functionality — solve loops, linear solves, curvature products, log-determinants, Newton steps, adjoints, diagnostics, test references or exceptions that duplicate a public name in docs/api/capabilities.md (argminax or its upstream JAX, Equinox, lineax, optimistix and gaussx) or a shared private helper listed in AGENTS.md. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
+description: Read-only reviewer that checks a diff for re-implemented functionality — solve loops, linear solves, curvature products, log-determinants, Newton steps, adjoints, diagnostics, test references or exceptions that duplicate a public name in docs/api/capabilities.md (argminax or its upstream JAX, Equinox, lineax, optimistix and gaussx) or a shared private helper listed in .claude/rules/code.md. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -15,7 +15,7 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
 1. List every function, class, method and module the diff **adds**, with file:line, and say in a few words what it computes (the formula or the behaviour, not the name).
 2. For each, search for an existing equivalent:
    - `docs/api/capabilities.md` — every public name, grouped by the module that defines it (and the `UPSTREAM` libraries, if `scripts/capabilities.py` lists any);
-   - the private helpers in the "Reuse before you write" table of `AGENTS.md`;
+   - the private helpers in the "Reuse before you write" table of `.claude/rules/code.md`;
    - a grep of `src/` for the key operation (`linear_solve`, `linearize`, `linear_transpose`, `while_loop`, the error-message text).
 3. Also flag, wherever they appear in the diff:
    - a hand-written solve loop, line search, BFGS or Newton iteration → `optx.minimise` / `optx.least_squares` with an optimistix solver, or argminax's own solvers (`argminax.solve`, Wave 3);
