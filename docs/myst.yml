@@ -38,10 +38,18 @@ project:
         - file: guide/quickstart.md
         - file: guide/blr.md
         - file: guide/bayesopt.md
-    - title: Tutorials and examples
+    # Follows the parts, chapters and numbers of `notebooks/tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
+    - title: "Tutorials: The bottom of the valley"
       children:
         - file: notebooks/tutorials.md
-        - file: notebooks/blr_walkthrough.ipynb
+          title: "Contents: the whole plan"
+        - title: VII · Never reaching the bottom
+          children:
+            - title: "14 · A Gaussian in the memory"
+              children:
+                - file: notebooks/blr_walkthrough.ipynb
+                  title: "14.1 The Bayesian learning rule"
     - title: Mathematical reference
       children:
         - file: math/bayesian_learning_rule.md
