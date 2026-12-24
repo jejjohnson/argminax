@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/jejjohnson/argminax/compare/v0.1.2...v0.1.3) (2026-12-24)
+
+
+### Features
+
+* **diagnose:** add condition_number, exact or from Lanczos steps ([#139](https://github.com/jejjohnson/argminax/issues/139)) ([13f559e](https://github.com/jejjohnson/argminax/commit/13f559ec1dc272a27ea6d3a5098e2c7cbed96e3a)), refs [#103](https://github.com/jejjohnson/argminax/issues/103)
+
 ## [0.1.2](https://github.com/jejjohnson/argminax/compare/v0.1.1...v0.1.2) (2026-12-05)
 
 
