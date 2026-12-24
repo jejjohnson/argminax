@@ -124,7 +124,7 @@ src/argminax/
     │   ├── _laplace.py        # Laplace, gauss_newton, push_forward
     │   └── _matfree.py        # marginal_variance, low_rank, sample_by_perturbation
     ├── diagnose/
-    │   ├── _retrieval.py      # averaging_kernel, degrees_of_freedom, information_content
+    │   ├── _retrieval.py      # averaging_kernel, degrees_of_freedom, information_content, condition_number
     │   └── _evidence.py       # evidence, optimize_prior_precision
     └── solve/
         ├── _gauss_newton.py   # GaussNewtonCG
