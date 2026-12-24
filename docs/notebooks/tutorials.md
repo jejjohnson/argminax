@@ -1352,6 +1352,8 @@ The small systems are a few lines each, and start inside their notebooks.
 (opt-written)=
 ## Where the written pages go
 
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here. The guides stay under Guide.
+
 One notebook and three guides exist already.
 None is lost: the guides stay where they are, and the series takes over their examples.
 
