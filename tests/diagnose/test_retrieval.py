@@ -15,7 +15,12 @@ import jax.numpy as jnp
 import lineax as lx
 import numpy as np
 import pytest
-from _harness import linear_gaussian_problem, whitened_residuals
+from _harness import (
+    assert_grad_matches_fd,
+    assert_traces,
+    linear_gaussian_problem,
+    whitened_residuals,
+)
 from jax.scipy.linalg import solve_triangular
 
 from argminax import ValidationError
@@ -23,6 +28,7 @@ from argminax.curvature import Laplace, gauss_newton
 from argminax.diagnose import (
     TraceEstimate,
     averaging_kernel,
+    condition_number,
     degrees_of_freedom,
     information_content,
 )
@@ -195,3 +201,91 @@ def test_a_gridded_mode_is_rejected() -> None:
         averaging_kernel(posterior)
     with pytest.raises(ValidationError, match="one-dimensional mode"):
         information_content(posterior)
+
+
+# --- condition number ---
+
+
+def _with_spectrum(eigenvalues) -> lx.MatrixLinearOperator:
+    """A dense symmetric operator with the given eigenvalues and random axes."""
+    size = eigenvalues.shape[0]
+    axes, _ = jnp.linalg.qr(jax.random.normal(jax.random.key(3), (size, size)))
+    return _psd(axes @ jnp.diag(eigenvalues) @ axes.T)
+
+
+def test_condition_number_of_a_diagonal_operator() -> None:
+    operator = lx.DiagonalLinearOperator(jnp.array([3.0, 0.5, 40.0]))
+    assert _relative(condition_number(operator), 80.0) <= 1e-12
+
+
+def test_condition_number_of_a_whitened_precision(problem) -> None:
+    posterior = _whitened_posterior(problem)
+    noise_factor = jnp.linalg.cholesky(problem.S_eps)
+    prior_factor = jnp.linalg.cholesky(problem.S_a)
+    # J̃ = L_ε⁻¹ K Lₐ, 4 observations of 6 unknowns: two directions have σ = 0
+    whitened = solve_triangular(noise_factor, problem.K @ prior_factor, lower=True)
+    expected = 1.0 + jnp.linalg.norm(whitened, ord=2) ** 2
+    assert _relative(condition_number(posterior.precision), expected) <= 1e-12
+    # five distinct eigenvalues, so the Krylov space ends before the sixth step
+    estimate = condition_number(posterior.precision, num_steps=6, key=jax.random.key(4))
+    assert _relative(estimate, expected) <= 1e-10
+
+
+def test_lanczos_condition_number_is_a_close_lower_bound() -> None:
+    operator = _with_spectrum(jnp.linspace(1.0, 100.0, 500))
+    keys = jax.random.split(jax.random.key(5), 5)
+    estimates = jax.vmap(lambda key: condition_number(operator, num_steps=80, key=key))(
+        keys
+    )
+    # the bound holds up to the rounding of the eigenvalues
+    assert jnp.all(estimates <= 100.0 * (1.0 + 1e-12))
+    assert jnp.all(estimates >= 99.0)
+
+
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+def test_lanczos_condition_number_survives_an_exhausted_krylov_space(dtype) -> None:
+    # one, then three distinct eigenvalues, far fewer than the steps
+    identity = lx.DiagonalLinearOperator(jnp.ones(50, dtype=dtype))
+    one = condition_number(identity, num_steps=20, key=jax.random.key(6))
+    assert one.dtype == dtype
+    assert jnp.allclose(one, 1.0, rtol=1e-5)
+    few = lx.DiagonalLinearOperator(
+        jnp.concatenate([jnp.ones(300), jnp.array([7.0, 1e4])]).astype(dtype)
+    )
+    estimate = condition_number(few, num_steps=40, key=jax.random.key(7))
+    assert jnp.allclose(estimate, 1e4, rtol=1e-2 if dtype == jnp.float32 else 1e-9)
+
+
+def test_condition_number_of_an_operator_that_is_not_positive_definite() -> None:
+    indefinite = _with_spectrum(jnp.array([-1.0, 2.0, 3.0]))
+    assert jnp.isinf(condition_number(indefinite))
+    assert jnp.isinf(condition_number(indefinite, num_steps=3, key=jax.random.key(8)))
+
+
+def test_condition_number_traces_and_differentiates() -> None:
+    matrices = jax.random.normal(jax.random.key(9), (3, 4, 4))
+
+    def exact(matrix):
+        return condition_number(_psd(jnp.eye(4) + matrix @ matrix.T))
+
+    def lanczos(matrix):
+        return condition_number(
+            _psd(jnp.eye(4) + matrix @ matrix.T), num_steps=4, key=jax.random.key(10)
+        )
+
+    assert_traces(exact, matrices, rtol=1e-11)
+    assert_traces(lanczos, matrices, rtol=1e-11)
+    assert_grad_matches_fd(exact, matrices[0])
+    assert_grad_matches_fd(lanczos, matrices[0])
+
+
+def test_condition_number_rejects_bad_arguments() -> None:
+    operator = lx.DiagonalLinearOperator(jnp.ones(3))
+    with pytest.raises(ValidationError, match="'hessian' must be tagged"):
+        condition_number(lx.MatrixLinearOperator(jnp.eye(3)))
+    with pytest.raises(ValidationError, match="'num_steps' must be an integer"):
+        condition_number(operator, num_steps=1, key=jax.random.key(0))
+    with pytest.raises(ValidationError, match="needs a 'key'"):
+        condition_number(operator, num_steps=3)
+    with pytest.raises(ValidationError, match="'key' is only used"):
+        condition_number(operator, key=jax.random.key(0))

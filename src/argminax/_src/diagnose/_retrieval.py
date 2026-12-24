@@ -1,4 +1,4 @@
-"""What the curvature at a minimum says: averaging kernel, DOFS, information content.
+"""What the curvature at a minimum says: averaging kernel, information, conditioning.
 
 Each holds for any linear-Gaussian posterior, not only for retrievals. Exact
 for a small state, stochastic with a reported standard error above, and
@@ -11,6 +11,7 @@ state x ∈ ℝ^D_x.
 from __future__ import annotations
 
 from collections.abc import Callable
+from types import ModuleType
 
 import einx
 import equinox as eqx
@@ -27,6 +28,7 @@ from argminax.exceptions import MissingExtraError, ValidationError
 __all__ = [
     "TraceEstimate",
     "averaging_kernel",
+    "condition_number",
     "degrees_of_freedom",
     "information_content",
 ]
@@ -257,6 +259,16 @@ def degrees_of_freedom(
     return _mean_and_stderr(terms)
 
 
+def _require_matfree(purpose: str) -> tuple[ModuleType, ModuleType]:
+    """matfree's ``decomp`` and ``funm``, or an error naming what needs them."""
+    try:
+        from matfree import decomp, funm
+    except ImportError as error:  # pragma: no cover - matfree comes with gaussx
+        msg = f"{purpose} needs the 'matfree' extra: pip install 'argminax[matfree]'"
+        raise MissingExtraError(msg) from error
+    return decomp, funm
+
+
 def _slq_logdet(
     operator: lx.AbstractLinearOperator,
     *,
@@ -268,14 +280,7 @@ def _slq_logdet(
 
     Returns the estimate with its standard error over the N_ℰ probes.
     """
-    try:
-        from matfree import decomp, funm
-    except ImportError as error:  # pragma: no cover - matfree comes with gaussx
-        msg = (
-            "a stochastic log-determinant needs the 'matfree' extra: "
-            "pip install 'argminax[matfree]'"
-        )
-        raise MissingExtraError(msg) from error
+    decomp, funm = _require_matfree("a stochastic log-determinant")
     structure = operator.in_structure()
     size = structure.shape[0]
     # Lanczos cannot take more steps than the operator has dimensions
@@ -399,3 +404,158 @@ def information_content(
     # log det Σ_x is exact, so only log det Λ_x∣y carries an error
     stderr = 0.5 * log_det.stderr
     return TraceEstimate(value=value, stderr=stderr)
+
+
+def _lanczos_eigenvalues(
+    operator: lx.AbstractLinearOperator, *, num_steps: int, key: PRNGKeyArray
+) -> Float[Array, " step"]:
+    """Ritz values of a symmetric H from Lanczos with full reorthogonalisation.
+
+        Qᵀ H Q = T,   T tridiagonal with diagonal α and off-diagonal β
+
+    The start vector is Gaussian. When H has only m distinct eigenvalues, the
+    Krylov space is exhausted after m steps: β_m is then rounding error, and
+    the steps after it are noise or 0/0. They are cut off, and their places in
+    T hold α₁, a Rayleigh quotient of H, which moves neither end of the
+    spectrum.
+    """
+    decomp, _ = _require_matfree("a matrix-free condition number")
+    structure = operator.in_structure()
+    size = structure.shape[0]
+    # Lanczos cannot take more steps than the operator has dimensions
+    tridiagonalise = decomp.tridiag_sym(min(num_steps, size), materialize=False)
+    start = jax.random.normal(key, (size,), structure.dtype)
+    matvec: Callable[[Array], Array] = operator.mv
+    diagonal, off_diagonal = tridiagonalise(matvec, start).J_small
+    # the size of H so far: max over the steps up to j of |α| and β
+    entry_size = jnp.maximum(jnp.abs(diagonal[:-1]), jnp.abs(off_diagonal))
+    operator_size = jax.lax.cummax(entry_size)
+    # rounding of a vector of D_x entries, with a margin of 10
+    tolerance = 10.0 * jnp.sqrt(size) * jnp.finfo(structure.dtype).eps
+    # β_j > tol · ‖H‖, false for the NaN of a 0/0 step
+    continues = off_diagonal > tolerance * operator_size
+    coupled = jnp.cumprod(continues).astype(bool)
+    kept = jnp.concatenate([jnp.ones(1, dtype=bool), coupled])
+    diagonal = jnp.where(kept, diagonal, diagonal[0])
+    off_diagonal = jnp.where(coupled, off_diagonal, 0.0)
+    # T
+    tridiagonal = (
+        jnp.diag(diagonal) + jnp.diag(off_diagonal, 1) + jnp.diag(off_diagonal, -1)
+    )
+    return jnp.linalg.eigvalsh(tridiagonal)
+
+
+def condition_number(
+    hessian: lx.AbstractLinearOperator,
+    *,
+    num_steps: int | None = None,
+    key: PRNGKeyArray | None = None,
+) -> Float[Array, ""]:
+    """Return the condition number of a symmetric positive definite operator.
+
+        κ(H) = λ_max / λ_min
+
+    λ_max and λ_min are the largest and smallest eigenvalues of H, the
+    curvature at a minimum. Conjugate gradients reduce the error by about
+    (√κ − 1)/(√κ + 1) per step, so κ says whether a problem needs whitening or
+    a preconditioner before a solver is chosen. For a whitened Gauss–Newton
+    precision I + J̃ᵀJ̃ the eigenvalues are 1 + σᵢ², σᵢ the singular values of
+    the whitened Jacobian J̃, so λ_min ≥ 1 and κ ≤ 1 + σ_max².
+
+    Without ``num_steps`` the eigenvalues are exact (`gaussx_linalg.eigvals`,
+    which forms H unless its structure gives them), for a small state. With
+    ``num_steps`` and a key they come from that many Lanczos steps, one
+    product with H each, from the ``matfree`` extra. Lanczos finds λ_max from
+    below and λ_min from above, so the estimate is a lower bound on κ, up to
+    rounding, and grows with ``num_steps``. It is exact once ``num_steps``
+    reaches the number of distinct eigenvalues, which for I + J̃ᵀJ̃ is at most
+    one more than the number of observations.
+
+    The gradient is defined while λ_max and λ_min are simple eigenvalues. For
+    a multiple of the identity, where κ has its minimum 1 with a kink, the
+    gradient of the Lanczos estimate can be NaN.
+
+    Args:
+        hessian: H, a D_x × D_x operator tagged symmetric or positive
+            semidefinite, such as the ``precision`` of a
+            `argminax.curvature.Laplace`.
+        num_steps: Lanczos steps, capped at D_x; ``None`` for the exact value.
+        key: Random key for the Lanczos start vector, given with ``num_steps``.
+
+    Returns:
+        κ(H), or ``inf`` when an eigenvalue (or its Lanczos estimate) is not
+        positive, so H is not positive definite.
+
+    Raises:
+        ValidationError: If ``hessian`` is not tagged symmetric or does not
+            act on vectors, if ``num_steps`` is below 2, or if only one of
+            ``num_steps`` and ``key`` is given.
+        MissingExtraError: With ``num_steps``, if ``matfree`` is not installed.
+
+    Examples:
+        Two unknowns with the prior's variance, one measured with a tenth of
+        its standard deviation: Λ_x∣y = diag(1 + 100, 1).
+
+        >>> import jax
+        >>> import jax.numpy as jnp
+        >>> from argminax.curvature import gauss_newton
+        >>> from argminax.diagnose import condition_number
+        >>> def residuals(x, y):
+        ...     return (y - x[:1]) / 0.1, x
+        >>> posterior = gauss_newton(residuals, jnp.zeros(2), jnp.ones(1))
+        >>> bool(jnp.allclose(condition_number(posterior.precision), 101.0))
+        True
+
+        By products only, exact here because H has two distinct eigenvalues:
+
+        >>> estimate = condition_number(
+        ...     posterior.precision, num_steps=2, key=jax.random.key(0)
+        ... )
+        >>> bool(jnp.allclose(estimate, 101.0))
+        True
+
+        An operator that is not positive definite:
+
+        >>> import lineax as lx
+        >>> indefinite = lx.DiagonalLinearOperator(jnp.array([1.0, -1.0]))
+        >>> bool(jnp.isinf(condition_number(indefinite)))
+        True
+
+    References:
+        Golub, G. H. & Van Loan, C. F. (2013). Matrix Computations, 4th ed.,
+        chapter 10. Johns Hopkins University Press.
+    """
+    structure = hessian.in_structure()
+    if not isinstance(structure, jax.ShapeDtypeStruct) or len(structure.shape) != 1:
+        msg = f"'hessian' must act on vectors, got input structure {structure}"
+        raise ValidationError(msg)
+    if not (lx.is_symmetric(hessian) or lx.is_positive_semidefinite(hessian)):
+        msg = (
+            "'hessian' must be tagged symmetric or positive semidefinite, for "
+            "example with lineax.TaggedLinearOperator(hessian, lineax.symmetric_tag)"
+        )
+        raise ValidationError(msg)
+    if num_steps is None:
+        if key is not None:
+            msg = "'key' is only used with 'num_steps', which was not given"
+            raise ValidationError(msg)
+        eigenvalues = gaussx_linalg.eigvals(hessian)
+    else:
+        if (
+            isinstance(num_steps, bool)
+            or not isinstance(num_steps, int)
+            or num_steps < 2
+        ):
+            msg = f"'num_steps' must be an integer of at least 2, got {num_steps!r}"
+            raise ValidationError(msg)
+        if key is None:
+            msg = "'num_steps' needs a 'key' for the Lanczos start vector"
+            raise ValidationError(msg)
+        eigenvalues = _lanczos_eigenvalues(hessian, num_steps=num_steps, key=key)
+    smallest = jnp.min(eigenvalues)
+    largest = jnp.max(eigenvalues)
+    # written so that a NaN eigenvalue gives NaN, not inf
+    singular = smallest <= 0.0
+    safe_smallest = jnp.where(singular, 1.0, smallest)
+    # κ = λ_max / λ_min
+    return jnp.where(singular, jnp.inf, largest / safe_smallest)

@@ -10,6 +10,7 @@ prior covariance and Σ_x∣y, Λ_x∣y the posterior covariance and precision.
 | `averaging_kernel` | the averaging kernel J_x̂ = I − Σ_x∣y Λ_x, lazily |
 | `degrees_of_freedom` | dₛ = tr J_x̂, exact or by Hutchinson probes |
 | `information_content` | 𝕀[x; y] = ½ log det(Σ_x Λ_x∣y), exact or by Lanczos |
+| `condition_number` | κ = λ_max/λ_min of a curvature, exact or by Lanczos |
 | `evidence` | the Laplace evidence log p(y) at the minimum |
 | `optimize_prior_precision` | the prior precision δ that maximises the evidence |
 | `TraceEstimate` | a diagnostic with its standard error |
@@ -20,6 +21,7 @@ from __future__ import annotations
 from argminax._src.diagnose import (
     TraceEstimate,
     averaging_kernel,
+    condition_number,
     degrees_of_freedom,
     evidence,
     information_content,
@@ -30,6 +32,7 @@ from argminax._src.diagnose import (
 __all__ = [
     "TraceEstimate",
     "averaging_kernel",
+    "condition_number",
     "degrees_of_freedom",
     "evidence",
     "information_content",
